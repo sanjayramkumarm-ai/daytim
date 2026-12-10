@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/day_event_dialog.dart';
 import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -50,7 +51,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final isToday = sameDay(d, DateTime.now());
               final isSel = sameDay(d, selected);
               return GestureDetector(
-                onTap: () => s.selectDay(d),
+                onTap: () { s.selectDay(d); showDayEventDialog(context, d); },
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
