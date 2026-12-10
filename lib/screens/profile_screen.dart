@@ -1,3 +1,4 @@
+import 'package:daytim/screens/progress_screen.dart';
 import 'package:daytim/screens/settings_screen.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -62,6 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]),
       ),
       const ReminderTools(),
+      DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.emoji_events_outlined, color: DT.accent), title: Text('Progress'), subtitle: Text('Streak, XP, badges, mood, heatmap, weekly report'), trailing: Icon(Icons.chevron_right))),
       DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.settings_outlined, color: DT.accent), title: Text('Settings'), subtitle: Text('Account, appearance, reminders, backup, privacy'), trailing: Icon(Icons.chevron_right))),
       OutlinedButton.icon(
         onPressed: s.signOut,

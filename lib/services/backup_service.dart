@@ -50,7 +50,7 @@ class BackupService {
 
   static Future<void> deleteAll() async {
     const none = '00000000-0000-0000-0000-000000000000';
-    for (final t in ['habit_logs', 'habits', 'events', 'tasks', 'countdowns']) {
+    for (final t in ['habit_logs', 'moods', 'habits', 'events', 'tasks', 'countdowns']) {
       await _db.from(t).delete().neq('id', none);
     }
   }

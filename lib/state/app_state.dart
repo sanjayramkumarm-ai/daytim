@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../services/data_service.dart';
 import '../services/notification_service.dart';
 import 'prefs.dart';
+import 'progress.dart';
 
 class AppState extends ChangeNotifier {
   final DataService svc = DataService();
@@ -95,6 +96,7 @@ class AppState extends ChangeNotifier {
       await NotificationService.requestPermission();
     }
     await _reschedule();
+    Progress.refresh(this);
   }
 
   Future<void> _reschedule() => NotificationService.rescheduleAll(
@@ -153,6 +155,18 @@ class AppState extends ChangeNotifier {
     }
     return n;
   }
+
+  Map<String, int> get logCountByDay {
+    final m = <String, int>{};
+    for (final days in _logs.values) {
+      for (final d in days) {
+        m[d] = (m[d] ?? 0) + 1;
+      }
+    }
+    return m;
+  }
+
+  int get totalHabitLogs => _logs.values.fold(0, (a, b) => a + b.length);
 
   Countdown? get nextCountdown {
     final list = countdowns.where((c) => !c.passed).toList()..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
