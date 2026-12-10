@@ -41,3 +41,15 @@ Database changes for v2 are in `supabase/migration_v2.sql`.
 - Language & Region: time zone display (more languages coming)
 - Help & Support: FAQs, contact support, report a problem
 - About: version, terms, privacy policy, licenses
+
+## Settings (v3)
+Open Profile and tap Settings:
+- Account & Profile: name, profile photo, change password, sign out
+- Appearance: system, light or dark theme
+- Notifications & Reminders: master switch, default alert style, default reminder time, snooze length, default task time, test buttons, permission check
+- Calendar Preferences: 12h/24h time and date format, used across the app
+- Data & Backup: export to clipboard, import from clipboard, delete all data
+- Privacy & Security: app lock with fingerprint, face or phone PIN
+- Language & Region: English (more languages planned), time zone
+- Help & Support: FAQs, contact support, report a problem
+- About: version, terms, privacy policy, licenses

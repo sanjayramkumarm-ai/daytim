@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -292,8 +291,8 @@ class NotificationsPage extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.volume_up_outlined, color: DT.accent),
         title: const Text('Sound & vibration'),
-        subtitle: const Text('Opens DayTim notification settings in Android'),
-        onTap: () => AppSettings.openAppSettings(type: AppSettingsType.notification),
+        subtitle: const Text('Where to change them in Android'),
+        onTap: () => _textDialog(context, 'Sound & vibration', 'Open Android Settings > Apps > DayTim > Notifications. There you can change the sound and vibration for Reminders and Call alerts.'),
       ),
       ListTile(
         leading: const Icon(Icons.verified_user_outlined, color: DT.accent),
@@ -510,8 +509,8 @@ class HelpPage extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.settings_applications_outlined, color: DT.accent),
         title: const Text('Open app settings'),
-        subtitle: const Text('Android permissions and battery for DayTim'),
-        onTap: () => AppSettings.openAppSettings(),
+        subtitle: const Text('Where to find permissions and battery settings'),
+        onTap: () => _textDialog(context, 'App settings', 'Open Android Settings > Apps > DayTim. There you can check Permissions, set Battery to Unrestricted, and turn on Autostart.'),
       ),
     ]);
   }

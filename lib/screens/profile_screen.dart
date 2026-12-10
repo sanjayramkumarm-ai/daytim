@@ -1,3 +1,4 @@
+import 'package:daytim/screens/settings_screen.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -61,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ]),
       ),
       const ReminderTools(),
+      DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.settings_outlined, color: DT.accent), title: Text('Settings'), subtitle: Text('Account, appearance, reminders, backup, privacy'), trailing: Icon(Icons.chevron_right))),
       OutlinedButton.icon(
         onPressed: s.signOut,
         icon: const Icon(Icons.logout),
