@@ -20,10 +20,11 @@ class CountdownsScreen extends StatelessWidget {
       if (s.countdowns.isEmpty) const EmptyNote('No countdowns yet.'),
       for (final c in s.countdowns)
         DTCard(
+          onTap: () => showCreateSheet(context, editing: c),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Text(DateFormat('EEE, d MMM').format(c.target), style: TextStyle(color: p.muted, fontSize: 13)),
-              GestureDetector(onTap: () => s.deleteCountdown(c.id), child: Icon(Icons.delete_outline, color: p.muted)),
+              GestureDetector(onTap: () async { if (await confirmDelete(context, 'this countdown')) s.deleteCountdown(c.id); }, child: Icon(Icons.delete_outline, color: p.muted)),
             ]),
             Text(c.title, style: serif(context, size: 26)),
             if (c.note.isNotEmpty) Text(c.note, style: TextStyle(color: p.muted)),

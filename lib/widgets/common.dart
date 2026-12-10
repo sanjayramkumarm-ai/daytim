@@ -5,12 +5,13 @@ class DTCard extends StatelessWidget {
   final Widget child;
   final Color? color;
   final EdgeInsets padding;
-  const DTCard({super.key, required this.child, this.color, this.padding = const EdgeInsets.all(18)});
+  final VoidCallback? onTap;
+  const DTCard({super.key, required this.child, this.color, this.padding = const EdgeInsets.all(18), this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Container(
+    final card = Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
       padding: padding,
@@ -21,7 +22,23 @@ class DTCard extends StatelessWidget {
       ),
       child: child,
     );
+    return onTap == null ? card : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card);
   }
+}
+
+Future<bool> confirmDelete(BuildContext context, String what) async {
+  final r = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Delete $what?'),
+      content: const Text('This can\u2019t be undone.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Colors.redAccent))),
+      ],
+    ),
+  );
+  return r ?? false;
 }
 
 class PageHeader extends StatelessWidget {

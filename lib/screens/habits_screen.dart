@@ -22,6 +22,7 @@ class HabitsScreen extends StatelessWidget {
       if (s.habits.isEmpty) const EmptyNote('No habits yet.'),
       for (final h in s.habits)
         DTCard(
+          onTap: () => showCreateSheet(context, editing: h),
           child: Row(children: [
             GestureDetector(
               onTap: () => s.toggleHabit(h),
@@ -43,7 +44,7 @@ class HabitsScreen extends StatelessWidget {
                 Text('🔥 ${s.streak(h.id)} day streak', style: TextStyle(color: p.muted, fontSize: 13)),
               ]),
             ),
-            IconButton(icon: Icon(Icons.delete_outline, color: p.muted), onPressed: () => s.deleteHabit(h.id)),
+            IconButton(icon: Icon(Icons.delete_outline, color: p.muted), onPressed: () async { if (await confirmDelete(context, 'this habit')) s.deleteHabit(h.id); }),
           ]),
         ),
     ]);

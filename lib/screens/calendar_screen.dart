@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/create_sheet.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -88,28 +89,47 @@ class EventTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        if (e.imageUrl != null) Image.network(e.imageUrl!, height: 140, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Container(width: 6, height: 40, decoration: BoxDecoration(color: Color(e.color), borderRadius: BorderRadius.circular(4))),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                Text(DateFormat('h:mm a').format(e.startsAt) + (e.notes.isEmpty ? '' : ' · ${e.notes}'), style: TextStyle(color: p.muted, fontSize: 13)),
-              ]),
-            ),
-            if (deletable)
-              IconButton(icon: Icon(Icons.delete_outline, color: p.muted), onPressed: () => context.read<AppState>().deleteEvent(e.id)),
-          ]),
-        ),
-      ]),
+    final sub = [
+      DateFormat('h:mm a').format(e.startsAt),
+      if (e.repeats) 'repeats ${e.repeatRule}',
+      if (e.notes.isNotEmpty) e.notes,
+    ].join(' \u00b7 ');
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showCreateSheet(context, editing: e),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          if (e.imageUrl != null) Image.network(e.imageUrl!, height: 140, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Container(width: 6, height: 40, decoration: BoxDecoration(color: Color(e.color), borderRadius: BorderRadius.circular(4))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(child: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                    if (e.remindMinutes != null) Padding(padding: const EdgeInsets.only(left: 6), child: Icon(Icons.notifications_active_outlined, size: 15, color: p.muted)),
+                  ]),
+                  Text(sub, style: TextStyle(color: p.muted, fontSize: 13)),
+                ]),
+              ),
+              if (deletable)
+                IconButton(
+                  icon: Icon(Icons.delete_outline, color: p.muted),
+                  onPressed: () async {
+                    if (await confirmDelete(context, 'this event')) {
+                      context.read<AppState>().deleteEvent(e.id);
+                    }
+                  },
+                ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

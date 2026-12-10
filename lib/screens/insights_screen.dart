@@ -17,7 +17,7 @@ class InsightsScreen extends StatelessWidget {
     final maxV = levels.map((l) => count(l, true) + count(l, false)).fold<int>(0, (a, b) => a > b ? a : b);
     final pct = s.habits.isEmpty ? 0 : (s.habitsDoneToday * 100 / s.habits.length).round();
     final now = DateTime.now();
-    final monthEvents = s.events.where((e) => e.startsAt.year == now.year && e.startsAt.month == now.month).length;
+    final monthEvents = s.eventsThisMonth;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       PageHeader('Insights', DateFormat('EEEE, d MMMM y').format(now)),

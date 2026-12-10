@@ -44,6 +44,7 @@ class _TasksScreenState extends State<TasksScreen> {
       if (list.isEmpty) const EmptyNote('No tasks here.'),
       for (final t in list)
         DTCard(
+          onTap: () => showCreateSheet(context, editing: t),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Row(children: [
             Checkbox(value: t.done, activeColor: DT.accent, onChanged: (_) => s.toggleTask(t)),
@@ -53,11 +54,11 @@ class _TasksScreenState extends State<TasksScreen> {
                 Row(children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: pc(t.priority))),
                   const SizedBox(width: 6),
-                  Text(t.priority + (t.due == null ? '' : ' · due ${DateFormat('d MMM').format(t.due!)}'), style: TextStyle(color: p.muted, fontSize: 12)),
+                  Text(t.priority + (t.due == null ? '' : ' · due ${DateFormat('d MMM').format(t.due!)}') + (t.overdue ? ' · overdue' : ''), style: TextStyle(color: t.overdue ? Colors.redAccent : p.muted, fontSize: 12)),
                 ]),
               ]),
             ),
-            IconButton(icon: Icon(Icons.delete_outline, color: p.muted), onPressed: () => s.deleteTask(t.id)),
+            IconButton(icon: Icon(Icons.delete_outline, color: p.muted), onPressed: () async { if (await confirmDelete(context, 'this task')) s.deleteTask(t.id); }),
           ]),
         ),
     ]);

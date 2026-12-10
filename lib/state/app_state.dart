@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../services/data_service.dart';
+import '../services/notification_service.dart';
 
 class AppState extends ChangeNotifier {
   final DataService svc = DataService();
@@ -11,7 +13,7 @@ class AppState extends ChangeNotifier {
   List<TaskItem> tasks = [];
   List<Habit> habits = [];
   List<Countdown> countdowns = [];
-  final Map<String, Set<String>> _logs = {}; // habitId -> set of yyyy-MM-dd
+  final Map<String, Set<String>> _logs = {};
   String name = '';
   String? avatarUrl;
   bool dark = true;
@@ -19,16 +21,23 @@ class AppState extends ChangeNotifier {
   bool loading = false;
   String? error;
   DateTime selectedDay = DateTime.now();
+  bool _askedPermission = false;
 
   bool get signedIn => Supabase.instance.client.auth.currentSession != null;
   String get email => Supabase.instance.client.auth.currentUser?.email ?? '';
 
-  void init() {
+  Future<void> init() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      dark = p.getBool('dark') ?? true;
+      reminders = p.getBool('reminders') ?? true;
+      notifyListeners();
+    } catch (_) {}
     Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      if (data.session != null) {
-        load();
-      } else {
+      if (data.session == null) {
         _clear();
+      } else if (data.event == AuthChangeEvent.signedIn) {
+        load();
       }
     });
     if (signedIn) load();
@@ -42,6 +51,7 @@ class AppState extends ChangeNotifier {
     _logs.clear();
     name = '';
     avatarUrl = null;
+    NotificationService.cancelAll();
     notifyListeners();
   }
 
@@ -69,7 +79,20 @@ class AppState extends ChangeNotifier {
     }
     loading = false;
     notifyListeners();
+
+    if (reminders && !_askedPermission) {
+      _askedPermission = true;
+      await NotificationService.requestPermission();
+    }
+    await _reschedule();
   }
+
+  Future<void> _reschedule() => NotificationService.rescheduleAll(
+        enabled: reminders && signedIn,
+        events: events,
+        tasks: tasks,
+        countdowns: countdowns,
+      );
 
   Future<void> _run(Future<void> Function() action) async {
     try {
@@ -81,13 +104,28 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  // ---- derived data ----
-  List<EventItem> eventsOn(DateTime d) => events.where((e) => sameDay(e.startsAt, d)).toList();
-  bool hasEvents(DateTime d) => events.any((e) => sameDay(e.startsAt, d));
+  List<EventItem> eventsOn(DateTime d) {
+    final list = events.where((e) => e.occursOn(d)).toList();
+    list.sort((a, b) => (a.startsAt.hour * 60 + a.startsAt.minute).compareTo(b.startsAt.hour * 60 + b.startsAt.minute));
+    return list;
+  }
+
+  bool hasEvents(DateTime d) => events.any((e) => e.occursOn(d));
+
   EventItem? get upNext {
     final now = DateTime.now();
-    final list = events.where((e) => sameDay(e.startsAt, now) && e.startsAt.isAfter(now)).toList();
+    final list = eventsOn(now).where((e) => e.onDay(now).isAfter(now)).toList();
     return list.isEmpty ? null : list.first;
+  }
+
+  int get eventsThisMonth {
+    final now = DateTime.now();
+    final days = DateUtils.getDaysInMonth(now.year, now.month);
+    var n = 0;
+    for (var d = 1; d <= days; d++) {
+      n += eventsOn(DateTime(now.year, now.month, d)).length;
+    }
+    return n;
   }
 
   int get openTasks => tasks.where((t) => !t.done).length;
@@ -111,33 +149,69 @@ class AppState extends ChangeNotifier {
     return list.isEmpty ? null : list.first;
   }
 
-  // ---- UI state ----
   void selectDay(DateTime d) {
     selectedDay = d;
     notifyListeners();
   }
 
-  void setDark(bool v) {
+  Future<void> setDark(bool v) async {
     dark = v;
     notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('dark', v);
+    } catch (_) {}
   }
 
-  void setReminders(bool v) {
+  Future<void> setReminders(bool v) async {
     reminders = v;
     notifyListeners();
+    try {
+      (await SharedPreferences.getInstance()).setBool('reminders', v);
+    } catch (_) {}
+    if (v) await NotificationService.requestPermission();
+    await _reschedule();
   }
 
-  // ---- actions ----
-  Future<void> addEvent({required String title, required DateTime startsAt, required int color, String notes = '', File? image}) =>
+  Future<void> addEvent({
+    required String title,
+    required DateTime startsAt,
+    required int color,
+    String notes = '',
+    File? image,
+    String repeatRule = 'none',
+    int? remindMinutes,
+  }) =>
       _run(() async {
         final url = image == null ? null : await svc.uploadImage(image, 'event');
-        await svc.addEvent(title: title, startsAt: startsAt, color: color, notes: notes, imageUrl: url);
+        await svc.addEvent(title: title, startsAt: startsAt, color: color, notes: notes, imageUrl: url, repeatRule: repeatRule, remindMinutes: remindMinutes);
       });
 
   Future<void> addTask(String title, String priority, DateTime? due) => _run(() => svc.addTask(title: title, priority: priority, due: due));
   Future<void> addHabit(String title) => _run(() => svc.addHabit(title));
   Future<void> addCountdown(String title, DateTime date, String note, bool yearly) =>
       _run(() => svc.addCountdown(title: title, date: date, note: note, repeatYearly: yearly));
+
+  Future<void> updateEvent(
+    String id, {
+    required String title,
+    required DateTime startsAt,
+    required int color,
+    String notes = '',
+    File? image,
+    String? existingImageUrl,
+    String repeatRule = 'none',
+    int? remindMinutes,
+  }) =>
+      _run(() async {
+        final url = image == null ? existingImageUrl : await svc.uploadImage(image, 'event');
+        await svc.updateEvent(id, title: title, startsAt: startsAt, color: color, notes: notes, imageUrl: url, repeatRule: repeatRule, remindMinutes: remindMinutes);
+      });
+
+  Future<void> updateTask(String id, String title, String priority, DateTime? due) =>
+      _run(() => svc.updateTask(id, title: title, priority: priority, due: due));
+  Future<void> updateHabit(String id, String title) => _run(() => svc.updateHabit(id, title));
+  Future<void> updateCountdown(String id, String title, DateTime date, String note, bool yearly) =>
+      _run(() => svc.updateCountdown(id, title: title, date: date, note: note, repeatYearly: yearly));
 
   Future<void> toggleTask(TaskItem t) => _run(() => svc.setTaskDone(t.id, !t.done));
   Future<void> toggleHabit(Habit h) => _run(() => svc.setHabitDone(h.id, DateTime.now(), !habitDone(h.id, DateTime.now())));

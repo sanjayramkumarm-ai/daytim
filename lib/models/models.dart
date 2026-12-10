@@ -4,12 +4,26 @@ String dayKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
+const repeatRules = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
+
 class EventItem {
   final String id, title, notes;
   final DateTime startsAt;
   final int color;
   final String? imageUrl;
-  EventItem({required this.id, required this.title, required this.startsAt, required this.color, this.notes = '', this.imageUrl});
+  final String repeatRule;
+  final int? remindMinutes;
+  EventItem({
+    required this.id,
+    required this.title,
+    required this.startsAt,
+    required this.color,
+    this.notes = '',
+    this.imageUrl,
+    this.repeatRule = 'none',
+    this.remindMinutes,
+  });
+
   factory EventItem.fromMap(Map<String, dynamic> m) => EventItem(
         id: m['id'],
         title: m['title'],
@@ -17,7 +31,31 @@ class EventItem {
         color: (m['color'] as num?)?.toInt() ?? 0xFFE8501F,
         notes: m['notes'] ?? '',
         imageUrl: m['image_url'],
+        repeatRule: m['repeat_rule'] ?? 'none',
+        remindMinutes: (m['remind_minutes'] as num?)?.toInt(),
       );
+
+  bool get repeats => repeatRule != 'none';
+
+  bool occursOn(DateTime d) {
+    final day = DateTime.utc(d.year, d.month, d.day);
+    final start = DateTime.utc(startsAt.year, startsAt.month, startsAt.day);
+    if (day.isBefore(start)) return false;
+    switch (repeatRule) {
+      case 'daily':
+        return true;
+      case 'weekly':
+        return day.difference(start).inDays % 7 == 0;
+      case 'monthly':
+        return day.day == start.day;
+      case 'yearly':
+        return day.month == start.month && day.day == start.day;
+      default:
+        return day == start;
+    }
+  }
+
+  DateTime onDay(DateTime d) => DateTime(d.year, d.month, d.day, startsAt.hour, startsAt.minute);
 }
 
 class TaskItem {
@@ -32,6 +70,7 @@ class TaskItem {
         due: m['due'] == null ? null : DateTime.parse(m['due']),
         done: m['done'] ?? false,
       );
+  bool get overdue => !done && due != null && due!.isBefore(dateOnly(DateTime.now()));
 }
 
 class Habit {
@@ -53,7 +92,6 @@ class Countdown {
         repeatYearly: m['repeat_yearly'] ?? false,
       );
 
-  /// The date this countdown is counting down to (rolls to next year for yearly ones).
   DateTime get target {
     final today = dateOnly(DateTime.now());
     var t = dateOnly(date);
