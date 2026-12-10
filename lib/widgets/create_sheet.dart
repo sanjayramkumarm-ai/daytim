@@ -39,8 +39,10 @@ class _CreateSheetState extends State<_CreateSheet> {
   String _priority = 'medium';
   bool _yearly = false;
   bool _hasDue = true;
+  TimeOfDay? _dueTime;
   String _repeat = 'none';
   int? _remind = 10;
+  String _alert = 'notify';
   File? _image;
   String? _existingImage;
   bool _saving = false;
@@ -69,6 +71,7 @@ class _CreateSheetState extends State<_CreateSheet> {
       _color = Color(e.color);
       _repeat = e.repeatRule;
       _remind = e.remindMinutes;
+      _alert = e.alertType;
       _existingImage = e.imageUrl;
     } else if (e is TaskItem) {
       _tab = 1;
@@ -76,6 +79,7 @@ class _CreateSheetState extends State<_CreateSheet> {
       _priority = e.priority;
       _hasDue = e.due != null;
       if (e.due != null) _date = e.due!;
+      if (e.dueMinutes != null) _dueTime = TimeOfDay(hour: e.dueMinutes! ~/ 60, minute: e.dueMinutes! % 60);
     } else if (e is Habit) {
       _tab = 2;
       _title.text = e.title;
@@ -100,6 +104,11 @@ class _CreateSheetState extends State<_CreateSheet> {
     if (t != null) setState(() => _time = t);
   }
 
+  Future<void> _pickDueTime() async {
+    final t = await showTimePicker(context: context, initialTime: _dueTime ?? const TimeOfDay(hour: 9, minute: 0));
+    if (t != null) setState(() => _dueTime = t);
+  }
+
   Future<void> _pickImage() async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
     if (x != null) setState(() => _image = File(x.path));
@@ -118,19 +127,20 @@ class _CreateSheetState extends State<_CreateSheet> {
           final at = DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute);
           if (ed is EventItem) {
             await s.updateEvent(ed.id,
-                title: title, startsAt: at, color: _color.value, notes: notes, image: _image, existingImageUrl: _existingImage, repeatRule: _repeat, remindMinutes: _remind);
+                title: title, startsAt: at, color: _color.value, notes: notes, image: _image, existingImageUrl: _existingImage, repeatRule: _repeat, remindMinutes: _remind, alertType: _alert);
           } else {
-            await s.addEvent(title: title, startsAt: at, color: _color.value, notes: notes, image: _image, repeatRule: _repeat, remindMinutes: _remind);
+            await s.addEvent(title: title, startsAt: at, color: _color.value, notes: notes, image: _image, repeatRule: _repeat, remindMinutes: _remind, alertType: _alert);
           }
           break;
         }
       case 1:
         {
           final due = _hasDue ? _date : null;
+          final dm = (_hasDue && _dueTime != null) ? _dueTime!.hour * 60 + _dueTime!.minute : null;
           if (ed is TaskItem) {
-            await s.updateTask(ed.id, title, _priority, due);
+            await s.updateTask(ed.id, title, _priority, due, dm);
           } else {
-            await s.addTask(title, _priority, due);
+            await s.addTask(title, _priority, due, dm);
           }
           break;
         }
@@ -216,6 +226,8 @@ class _CreateSheetState extends State<_CreateSheet> {
             _chips<String>([for (final r in repeatRules) MapEntry(r[0].toUpperCase() + r.substring(1), r)], _repeat, (v) => _repeat = v),
             _label('Reminder'),
             _chips<int?>([for (final e in _remindOptions.entries) MapEntry(e.key, e.value)], _remind, (v) => _remind = v),
+            _label('Alert style'),
+            _chips<String>([MapEntry('Notification', 'notify'), MapEntry('Call alert (rings)', 'call')], _alert, (v) => _alert = v),
             _label('Color'),
             Row(children: [
               for (final c in DT.eventColors)
@@ -249,8 +261,14 @@ class _CreateSheetState extends State<_CreateSheet> {
           if (_tab == 1) ...[
             _label('Priority'),
             _chips<String>([for (final l in ['high', 'medium', 'low']) MapEntry(l, l)], _priority, (v) => _priority = v),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Has a due date'), subtitle: const Text('You get a reminder at 9:00 AM that day'), value: _hasDue, activeColor: DT.accent, onChanged: (v) => setState(() => _hasDue = v)),
-            if (_hasDue) _field('Due date', DateFormat('dd/MM/yyyy').format(_date), _pickDate),
+            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Has a due date'), subtitle: const Text('Pick a time, or leave it for 9:00 AM'), value: _hasDue, activeColor: DT.accent, onChanged: (v) => setState(() => _hasDue = v)),
+            if (_hasDue) Row(children: [
+              Expanded(child: _field('Due date', DateFormat('dd/MM/yyyy').format(_date), _pickDate)),
+              const SizedBox(width: 12),
+              Expanded(child: _field('Time', _dueTime == null ? '9:00 AM (default)' : _dueTime!.format(context), _pickDueTime)),
+            ]),
+            if (_hasDue && _dueTime != null)
+              Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => _dueTime = null), child: const Text('Clear time'))),
           ],
           if (_tab == 3)
             SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Repeat every year'), value: _yearly, activeColor: DT.accent, onChanged: (v) => setState(() => _yearly = v)),

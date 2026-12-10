@@ -12,6 +12,7 @@ class EventItem {
   final int color;
   final String? imageUrl;
   final String repeatRule;
+  final String alertType;
   final int? remindMinutes;
   EventItem({
     required this.id,
@@ -22,6 +23,7 @@ class EventItem {
     this.imageUrl,
     this.repeatRule = 'none',
     this.remindMinutes,
+    this.alertType = 'notify',
   });
 
   factory EventItem.fromMap(Map<String, dynamic> m) => EventItem(
@@ -33,6 +35,7 @@ class EventItem {
         imageUrl: m['image_url'],
         repeatRule: m['repeat_rule'] ?? 'none',
         remindMinutes: (m['remind_minutes'] as num?)?.toInt(),
+        alertType: m['alert_type'] ?? 'notify',
       );
 
   bool get repeats => repeatRule != 'none';
@@ -61,13 +64,15 @@ class EventItem {
 class TaskItem {
   final String id, title, priority;
   final DateTime? due;
+  final int? dueMinutes;
   final bool done;
-  TaskItem({required this.id, required this.title, required this.priority, this.due, required this.done});
+  TaskItem({required this.id, required this.title, required this.priority, this.due, this.dueMinutes, required this.done});
   factory TaskItem.fromMap(Map<String, dynamic> m) => TaskItem(
         id: m['id'],
         title: m['title'],
         priority: m['priority'] ?? 'medium',
         due: m['due'] == null ? null : DateTime.parse(m['due']),
+        dueMinutes: (m['due_minutes'] as num?)?.toInt(),
         done: m['done'] ?? false,
       );
   bool get overdue => !done && due != null && due!.isBefore(dateOnly(DateTime.now()));

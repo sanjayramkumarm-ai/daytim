@@ -54,7 +54,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 Row(children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: pc(t.priority))),
                   const SizedBox(width: 6),
-                  Text(t.priority + (t.due == null ? '' : ' · due ${DateFormat('d MMM').format(t.due!)}') + (t.overdue ? ' · overdue' : ''), style: TextStyle(color: t.overdue ? Colors.redAccent : p.muted, fontSize: 12)),
+                  Text(t.priority + (t.due == null ? '' : ' · due ${DateFormat('d MMM').format(t.due!)}${t.dueMinutes == null ? '' : ' ' + DateFormat('h:mm a').format(DateTime(2000, 1, 1, t.dueMinutes! ~/ 60, t.dueMinutes! % 60))}') + (t.overdue ? ' · overdue' : ''), style: TextStyle(color: t.overdue ? Colors.redAccent : p.muted, fontSize: 12)),
                 ]),
               ]),
             ),

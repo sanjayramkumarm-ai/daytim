@@ -1,13 +1,20 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/models.dart';
+import '../screens/call_screen.dart';
+
+final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
+  static bool _showing = false;
 
   static const NotificationDetails _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -19,6 +26,27 @@ class NotificationService {
     ),
   );
 
+  // Rings like an incoming call / alarm and opens a full screen on the lock screen.
+  static NotificationDetails get _callDetails => NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daytim_calls2',
+          'Call alerts',
+          channelDescription: 'Rings like a call for important events',
+          importance: Importance.max,
+          priority: Priority.max,
+          category: AndroidNotificationCategory.alarm,
+          fullScreenIntent: true,
+          ongoing: true,
+          autoCancel: false,
+          playSound: true,
+          sound: UriAndroidNotificationSound('content://settings/system/ringtone_default'),
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          additionalFlags: Int32List.fromList(<int>[4]), // keep ringing until dismissed
+          visibility: NotificationVisibility.public,
+          timeoutAfter: 60000,
+        ),
+      );
+
   static AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
@@ -27,10 +55,37 @@ class NotificationService {
     try {
       tzdata.initializeTimeZones();
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      await _plugin.initialize(const InitializationSettings(android: android));
+      await _plugin.initialize(
+        const InitializationSettings(android: android),
+        onDidReceiveNotificationResponse: (r) => _open(r.payload),
+      );
       _ready = true;
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        final p = launch!.notificationResponse?.payload;
+        Future.delayed(const Duration(milliseconds: 1500), () => _open(p));
+      }
     } catch (e) {
       debugPrint('Notification init failed: $e');
+    }
+  }
+
+  static void _open(String? payload) {
+    if (payload == null) return;
+    try {
+      final m = jsonDecode(payload) as Map<String, dynamic>;
+      if (m['call'] != true) return;
+      final nav = navKey.currentState;
+      if (nav == null || _showing) return;
+      _showing = true;
+      nav
+          .push(MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => CallScreen(id: m['id'] as int, title: m['t'] as String, body: m['b'] as String),
+          ))
+          .whenComplete(() => _showing = false);
+    } catch (e) {
+      debugPrint('Open call screen failed: $e');
     }
   }
 
@@ -38,15 +93,38 @@ class NotificationService {
     await init();
     final a = _android;
     if (a == null) return false;
+    var ok = false;
     try {
-      final ok = await a.requestNotificationsPermission() ?? false;
+      ok = await a.requestNotificationsPermission() ?? false;
       final canExact = await a.canScheduleExactNotifications() ?? false;
       if (!canExact) await a.requestExactAlarmsPermission();
-      return ok;
     } catch (e) {
       debugPrint('Permission request failed: $e');
-      return false;
     }
+    try {
+      await a.requestFullScreenIntentPermission();
+    } catch (e) {
+      debugPrint('Full-screen permission request failed: $e');
+    }
+    return ok;
+  }
+
+  static Future<void> openFullScreenSettings() async {
+    await init();
+    try {
+      await _android?.requestFullScreenIntentPermission();
+    } catch (e) {
+      debugPrint('Full-screen settings failed: $e');
+    }
+  }
+
+  static Future<Map<String, bool>> status() async {
+    await init();
+    final a = _android;
+    return {
+      'Notifications allowed': await a?.areNotificationsEnabled() ?? false,
+      'Exact alarms allowed': await a?.canScheduleExactNotifications() ?? false,
+    };
   }
 
   static Future<void> cancelAll() async {
@@ -58,28 +136,43 @@ class NotificationService {
     }
   }
 
+  static Future<void> dismiss(int id) async {
+    try {
+      await _plugin.cancel(id);
+    } catch (_) {}
+  }
+
   static Future<AndroidScheduleMode> _mode() async {
     final exact = await _android?.canScheduleExactNotifications() ?? false;
     return exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode) {
+  static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode, {bool call = false}) {
     return _plugin.zonedSchedule(
       id,
       title,
       body,
       tz.TZDateTime.from(when, tz.UTC),
-      _details,
+      call ? _callDetails : _details,
       androidScheduleMode: mode,
+      payload: call ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body}) : null,
     );
   }
 
-  static Future<void> testIn(int seconds) async {
+  static Future<void> testIn(int seconds, {bool call = false}) async {
     await init();
     try {
-      await _at(9999, 'DayTim', 'Reminders are working \u{1F389}', DateTime.now().add(Duration(seconds: seconds)), await _mode());
+      await _at(call ? 9997 : 9999, call ? 'Incoming reminder' : 'DayTim', 'Reminders are working', DateTime.now().add(Duration(seconds: seconds)), await _mode(), call: call);
     } catch (e) {
       debugPrint('Test reminder failed: $e');
+    }
+  }
+
+  static Future<void> snooze(String title, String body, {int minutes = 5}) async {
+    try {
+      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes)), await _mode(), call: true);
+    } catch (e) {
+      debugPrint('Snooze failed: $e');
     }
   }
 
@@ -107,9 +200,9 @@ class NotificationService {
       var id = 1;
       const maxAlarms = 400;
 
-      Future<void> sched(String title, String body, DateTime when) async {
+      Future<void> sched(String title, String body, DateTime when, {bool call = false}) async {
         if (!when.isAfter(now) || id >= maxAlarms) return;
-        await _at(id++, title, body, when, mode);
+        await _at(id++, title, body, when, mode, call: call);
       }
 
       for (final e in events) {
@@ -119,14 +212,16 @@ class NotificationService {
           if (!e.occursOn(d)) continue;
           final start = e.onDay(d);
           await sched(e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${DateFormat('h:mm a').format(start)}',
-              start.subtract(Duration(minutes: e.remindMinutes!)));
+              start.subtract(Duration(minutes: e.remindMinutes!)),
+              call: e.alertType == 'call');
         }
       }
 
       for (final t in tasks) {
         if (t.done || t.due == null) continue;
         final d = t.due!;
-        await sched('Task due today', t.title, DateTime(d.year, d.month, d.day, 9));
+        final m = t.dueMinutes ?? 540;
+        await sched(t.dueMinutes == null ? 'Task due today' : 'Task due now', t.title, DateTime(d.year, d.month, d.day, m ~/ 60, m % 60));
       }
 
       for (final c in countdowns) {

@@ -49,6 +49,7 @@ class DataService {
     String? imageUrl,
     String repeatRule = 'none',
     int? remindMinutes,
+    String alertType = 'notify',
   }) =>
       _db.from('events').insert({
         'title': title,
@@ -58,6 +59,7 @@ class DataService {
         'image_url': imageUrl,
         'repeat_rule': repeatRule,
         'remind_minutes': remindMinutes,
+        'alert_type': alertType,
       });
 
   Future<void> updateEvent(
@@ -69,6 +71,7 @@ class DataService {
     String? imageUrl,
     String repeatRule = 'none',
     int? remindMinutes,
+    String alertType = 'notify',
   }) =>
       _db.from('events').update({
         'title': title,
@@ -78,17 +81,18 @@ class DataService {
         'image_url': imageUrl,
         'repeat_rule': repeatRule,
         'remind_minutes': remindMinutes,
+        'alert_type': alertType,
       }).eq('id', id);
 
-  Future<void> updateTask(String id, {required String title, required String priority, DateTime? due}) =>
-      _db.from('tasks').update({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due)}).eq('id', id);
+  Future<void> updateTask(String id, {required String title, required String priority, DateTime? due, int? dueMinutes}) =>
+      _db.from('tasks').update({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due), 'due_minutes': due == null ? null : dueMinutes}).eq('id', id);
 
   Future<void> updateHabit(String id, String title) => _db.from('habits').update({'title': title}).eq('id', id);
 
   Future<void> updateCountdown(String id, {required String title, required DateTime date, String note = '', bool repeatYearly = false}) =>
       _db.from('countdowns').update({'title': title, 'date': dayKey(date), 'note': note, 'repeat_yearly': repeatYearly}).eq('id', id);
-  Future<void> addTask({required String title, required String priority, DateTime? due}) =>
-      _db.from('tasks').insert({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due)});
+  Future<void> addTask({required String title, required String priority, DateTime? due, int? dueMinutes}) =>
+      _db.from('tasks').insert({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due), 'due_minutes': due == null ? null : dueMinutes});
 
   Future<void> addHabit(String title) => _db.from('habits').insert({'title': title});
 

@@ -21,7 +21,7 @@ class DayTimApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.select<AppState, bool>((s) => s.dark);
-    return MaterialApp(
+    return MaterialApp(navigatorKey: navKey, 
       title: 'DayTim',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(false),
