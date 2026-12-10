@@ -42,7 +42,7 @@ class _CreateSheetState extends State<_CreateSheet> {
   TimeOfDay? _dueTime;
   String _repeat = 'none';
   int? _remind = 10;
-  String _alert = 'notify';
+  String _alert = 'both';
   File? _image;
   String? _existingImage;
   bool _saving = false;
@@ -227,7 +227,7 @@ class _CreateSheetState extends State<_CreateSheet> {
             _label('Reminder'),
             _chips<int?>([for (final e in _remindOptions.entries) MapEntry(e.key, e.value)], _remind, (v) => _remind = v),
             _label('Alert style'),
-            _chips<String>([MapEntry('Notification', 'notify'), MapEntry('Call alert (rings)', 'call')], _alert, (v) => _alert = v),
+            _chips<String>([MapEntry('Message only', 'notify'), MapEntry('Message + Call', 'both'), MapEntry('Call only', 'call')], _alert, (v) => _alert = v),
             _label('Color'),
             Row(children: [
               for (final c in DT.eventColors)

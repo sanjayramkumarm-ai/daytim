@@ -23,7 +23,7 @@ class EventItem {
     this.imageUrl,
     this.repeatRule = 'none',
     this.remindMinutes,
-    this.alertType = 'notify',
+    this.alertType = 'both',
   });
 
   factory EventItem.fromMap(Map<String, dynamic> m) => EventItem(
@@ -35,7 +35,7 @@ class EventItem {
         imageUrl: m['image_url'],
         repeatRule: m['repeat_rule'] ?? 'none',
         remindMinutes: (m['remind_minutes'] as num?)?.toInt(),
-        alertType: m['alert_type'] ?? 'notify',
+        alertType: m['alert_type'] ?? 'both',
       );
 
   bool get repeats => repeatRule != 'none';

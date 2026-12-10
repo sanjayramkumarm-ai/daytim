@@ -18,3 +18,15 @@ Built with **Flutter** and **Supabase**.
 
 ## 🛠 Tech stack
 Flutter · Dart · Supabase (Auth, Postgres with Row Level Security, Storage) · Provider
+
+## v2 updates
+- Edit events, tasks, habits and countdowns (tap a card), with delete confirmation
+- Search across events, tasks, habits and countdowns
+- Repeating events: daily, weekly, monthly, yearly
+- Real phone reminders for events, tasks and countdowns
+- Alert style per event: message only, message + call alert, or call only (full-screen, rings, snooze)
+- Task due time (reminder fires at the time you pick, or 9:00 AM by default)
+- Saved settings: theme and reminders toggle
+- Reminder tools in Profile: test reminder, test call alert, permission check
+
+Database changes for v2 are in `supabase/migration_v2.sql`.

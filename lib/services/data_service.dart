@@ -49,7 +49,7 @@ class DataService {
     String? imageUrl,
     String repeatRule = 'none',
     int? remindMinutes,
-    String alertType = 'notify',
+    String alertType = 'both',
   }) =>
       _db.from('events').insert({
         'title': title,
@@ -71,7 +71,7 @@ class DataService {
     String? imageUrl,
     String repeatRule = 'none',
     int? remindMinutes,
-    String alertType = 'notify',
+    String alertType = 'both',
   }) =>
       _db.from('events').update({
         'title': title,

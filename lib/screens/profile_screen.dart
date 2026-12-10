@@ -6,6 +6,7 @@ import '../services/notification_service.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import 'reminder_tools.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -59,6 +60,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SwitchListTile(title: const Text('Reminders'), value: s.reminders, activeThumbColor: DT.accent, onChanged: s.setReminders),
         ]),
       ),
+      const ReminderTools(),
       OutlinedButton.icon(
         onPressed: s.signOut,
         icon: const Icon(Icons.logout),

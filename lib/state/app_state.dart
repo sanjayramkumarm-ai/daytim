@@ -180,7 +180,7 @@ class AppState extends ChangeNotifier {
     File? image,
     String repeatRule = 'none',
     int? remindMinutes,
-    String alertType = 'notify',
+    String alertType = 'both',
   }) =>
       _run(() async {
         final url = image == null ? null : await svc.uploadImage(image, 'event');
@@ -202,7 +202,7 @@ class AppState extends ChangeNotifier {
     String? existingImageUrl,
     String repeatRule = 'none',
     int? remindMinutes,
-    String alertType = 'notify',
+    String alertType = 'both',
   }) =>
       _run(() async {
         final url = image == null ? existingImageUrl : await svc.uploadImage(image, 'event');

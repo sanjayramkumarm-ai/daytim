@@ -200,9 +200,10 @@ class NotificationService {
       var id = 1;
       const maxAlarms = 400;
 
-      Future<void> sched(String title, String body, DateTime when, {bool call = false}) async {
+      Future<void> sched(String title, String body, DateTime when, {String style = 'both'}) async {
         if (!when.isAfter(now) || id >= maxAlarms) return;
-        await _at(id++, title, body, when, mode, call: call);
+        if (style != 'call') await _at(id++, title, body, when, mode);
+        if (style == 'call' || style == 'both') await _at(id++, title, body, when, mode, call: true);
       }
 
       for (final e in events) {
@@ -213,7 +214,7 @@ class NotificationService {
           final start = e.onDay(d);
           await sched(e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${DateFormat('h:mm a').format(start)}',
               start.subtract(Duration(minutes: e.remindMinutes!)),
-              call: e.alertType == 'call');
+              style: e.alertType);
         }
       }
 
@@ -228,7 +229,7 @@ class NotificationService {
         final d = c.target;
         await sched('Tomorrow: ${c.title}', c.note.isEmpty ? 'Your countdown is almost here.' : c.note,
             DateTime(d.year, d.month, d.day, 9).subtract(const Duration(days: 1)));
-        await sched('Today: ${c.title}', c.note.isEmpty ? 'The day is here.' : c.note, DateTime(d.year, d.month, d.day, 9));
+        await sched('Today: ${c.title}', c.note.isEmpty ? 'The day is here.' : c.note, DateTime(d.year, d.month, d.day, 9), style: 'both');
       }
     } catch (e) {
       debugPrint('Scheduling failed: $e');
