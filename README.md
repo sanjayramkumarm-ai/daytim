@@ -30,3 +30,14 @@ Flutter · Dart · Supabase (Auth, Postgres with Row Level Security, Storage) ·
 - Reminder tools in Profile: test reminder, test call alert, permission check
 
 Database changes for v2 are in `supabase/migration_v2.sql`.
+
+## v3: Settings
+- Account & Profile: change name, photo and password, sign out
+- Appearance: system, light or dark theme
+- Notifications & Reminders: default alert style and reminder time, snooze length, default task time, test buttons, permission check
+- Calendar Preferences: 12h/24h time and date format, applied across the app
+- Data & Backup: export and import as JSON, delete all data
+- Privacy & Security: app lock with fingerprint, face or phone PIN
+- Language & Region: time zone display (more languages coming)
+- Help & Support: FAQs, contact support, report a problem
+- About: version, terms, privacy policy, licenses

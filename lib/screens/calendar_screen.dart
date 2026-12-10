@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -90,7 +91,7 @@ class EventTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final sub = [
-      DateFormat('h:mm a').format(e.startsAt),
+      Prefs.i.timeFmt.format(e.startsAt),
       if (e.repeats) 'repeats ${e.repeatRule}',
       if (e.notes.isNotEmpty) e.notes,
     ].join(' \u00b7 ');

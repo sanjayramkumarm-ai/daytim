@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import 'countdowns_screen.dart';
 import 'insights_screen.dart';
 import 'profile_screen.dart';
 import 'search_screen.dart';
+import 'settings_screen.dart';
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -33,6 +35,7 @@ class _ShellState extends State<Shell> {
       appBar: AppBar(
         title: Text('DayTim', style: serif(context, size: 24)),
         actions: [
+          IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
           IconButton(icon: const Icon(Icons.search), onPressed: () => showSearch(context: context, delegate: DaySearch(context))),
           IconButton(
             icon: Icon(s.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
@@ -132,7 +135,7 @@ class _ShellState extends State<Shell> {
     final c = s.nextCountdown;
     if (c != null) items.add('Countdown: ${c.title} in ${c.daysLeft} days');
     for (final e in s.eventsOn(DateTime.now())) {
-      items.add('Today ${DateFormat('h:mm a').format(e.startsAt)}: ${e.title}');
+      items.add('Today ${Prefs.i.timeFmt.format(e.startsAt)}: ${e.title}');
     }
     showModalBottomSheet(
       context: context,

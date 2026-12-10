@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -168,9 +169,9 @@ class NotificationService {
     }
   }
 
-  static Future<void> snooze(String title, String body, {int minutes = 5}) async {
+  static Future<void> snooze(String title, String body, {int? minutes}) async {
     try {
-      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes)), await _mode(), call: true);
+      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes ?? Prefs.i.snoozeMinutes)), await _mode(), call: true);
     } catch (e) {
       debugPrint('Snooze failed: $e');
     }
@@ -212,7 +213,7 @@ class NotificationService {
           final d = today.add(Duration(days: i));
           if (!e.occursOn(d)) continue;
           final start = e.onDay(d);
-          await sched(e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${DateFormat('h:mm a').format(start)}',
+          await sched(e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${Prefs.i.timeFmt.format(start)}',
               start.subtract(Duration(minutes: e.remindMinutes!)),
               style: e.alertType);
         }
@@ -221,7 +222,7 @@ class NotificationService {
       for (final t in tasks) {
         if (t.done || t.due == null) continue;
         final d = t.due!;
-        final m = t.dueMinutes ?? 540;
+        final m = t.dueMinutes ?? Prefs.i.defaultTaskMinutes;
         await sched(t.dueMinutes == null ? 'Task due today' : 'Task due now', t.title, DateTime(d.year, d.month, d.day, m ~/ 60, m % 60));
       }
 

@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/app_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -21,7 +22,7 @@ class DayTimApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.select<AppState, bool>((s) => s.dark);
-    return MaterialApp(navigatorKey: navKey, 
+    return MaterialApp(navigatorKey: navKey, builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()), 
       title: 'DayTim',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(false),

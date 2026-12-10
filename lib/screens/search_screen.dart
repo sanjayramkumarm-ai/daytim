@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -43,7 +44,7 @@ class DaySearch extends SearchDelegate<void> {
     }
 
     for (final e in s.events.where((e) => hit(e.title, e.notes))) {
-      add(Icons.event, e.title, '${DateFormat('EEE, d MMM y').format(e.startsAt)} \u00b7 ${DateFormat('h:mm a').format(e.startsAt)}${e.repeats ? ' \u00b7 repeats ${e.repeatRule}' : ''}', e);
+      add(Icons.event, e.title, '${DateFormat('EEE, d MMM y').format(e.startsAt)} \u00b7 ${Prefs.i.timeFmt.format(e.startsAt)}${e.repeats ? ' \u00b7 repeats ${e.repeatRule}' : ''}', e);
     }
     for (final t in s.tasks.where((t) => hit(t.title))) {
       add(Icons.checklist, t.title, '${t.done ? 'Done' : 'Open'} \u00b7 ${t.priority}${t.due == null ? '' : ' \u00b7 due ${DateFormat('d MMM').format(t.due!)}'}', t);

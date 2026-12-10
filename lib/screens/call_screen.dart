@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import '../services/notification_service.dart';
 
@@ -67,7 +68,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
               const Spacer(),
               Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                 _btn(Icons.close, 'Dismiss', Colors.redAccent, () => _dismiss()),
-                _btn(Icons.snooze, 'Snooze 5 min', Colors.green, () => _dismiss(snooze: true)),
+                _btn(Icons.snooze, 'Snooze ${Prefs.i.snoozeMinutes} min', Colors.green, () => _dismiss(snooze: true)),
               ]),
               const SizedBox(height: 24),
             ]),

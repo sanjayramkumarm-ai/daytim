@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/models.dart';
 import '../services/data_service.dart';
 import '../services/notification_service.dart';
+import 'prefs.dart';
 
 class AppState extends ChangeNotifier {
   final DataService svc = DataService();
@@ -33,6 +34,15 @@ class AppState extends ChangeNotifier {
       reminders = p.getBool('reminders') ?? true;
       notifyListeners();
     } catch (_) {}
+    await Prefs.i.load();
+    Prefs.i.addListener(() {
+      notifyListeners();
+      _reschedule();
+    });
+    if (Prefs.i.themeMode == 'system') {
+      dark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    }
+    notifyListeners();
     Supabase.instance.client.auth.onAuthStateChange.listen((data) {
       if (data.session == null) {
         _clear();
@@ -156,6 +166,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> setDark(bool v) async {
     dark = v;
+    Prefs.i.setThemeMode(v ? 'dark' : 'light');
     notifyListeners();
     try {
       (await SharedPreferences.getInstance()).setBool('dark', v);

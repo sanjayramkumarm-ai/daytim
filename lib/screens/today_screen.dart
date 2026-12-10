@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -27,7 +28,7 @@ class TodayScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(next?.title ?? 'Nothing scheduled', style: serif(context, size: 26)),
           const SizedBox(height: 4),
-          Text(next == null ? 'Add your first event for today.' : DateFormat('h:mm a').format(next.startsAt), style: TextStyle(color: p.muted)),
+          Text(next == null ? 'Add your first event for today.' : Prefs.i.timeFmt.format(next.startsAt), style: TextStyle(color: p.muted)),
         ]),
       ),
       DTCard(

@@ -1,3 +1,4 @@
+import 'package:daytim/state/prefs.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -41,8 +42,8 @@ class _CreateSheetState extends State<_CreateSheet> {
   bool _hasDue = true;
   TimeOfDay? _dueTime;
   String _repeat = 'none';
-  int? _remind = 10;
-  String _alert = 'both';
+  int? _remind = Prefs.i.defaultRemind;
+  String _alert = Prefs.i.defaultAlert;
   File? _image;
   String? _existingImage;
   bool _saving = false;
@@ -217,7 +218,7 @@ class _CreateSheetState extends State<_CreateSheet> {
           if (_tab == 0 || _tab == 3) ...[
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: _field('Date', DateFormat('dd/MM/yyyy').format(_date), _pickDate)),
+              Expanded(child: _field('Date', Prefs.i.dateFmt.format(_date), _pickDate)),
               if (_tab == 0) ...[const SizedBox(width: 12), Expanded(child: _field('Time', _time.format(context), _pickTime))],
             ]),
           ],
@@ -263,7 +264,7 @@ class _CreateSheetState extends State<_CreateSheet> {
             _chips<String>([for (final l in ['high', 'medium', 'low']) MapEntry(l, l)], _priority, (v) => _priority = v),
             SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Has a due date'), subtitle: const Text('Pick a time, or leave it for 9:00 AM'), value: _hasDue, activeColor: DT.accent, onChanged: (v) => setState(() => _hasDue = v)),
             if (_hasDue) Row(children: [
-              Expanded(child: _field('Due date', DateFormat('dd/MM/yyyy').format(_date), _pickDate)),
+              Expanded(child: _field('Due date', Prefs.i.dateFmt.format(_date), _pickDate)),
               const SizedBox(width: 12),
               Expanded(child: _field('Time', _dueTime == null ? '9:00 AM (default)' : _dueTime!.format(context), _pickDueTime)),
             ]),
