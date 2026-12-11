@@ -139,9 +139,9 @@ class _CreateSheetState extends State<_CreateSheet> {
       _chips<String>([MapEntry('DayTim speaks', 'tts'), MapEntry('My recording', 'rec')], _voiceMode, (v) => _voiceMode = v),
       const SizedBox(height: 8),
       if (_voiceMode == 'tts') ...[
-        Text('When you answer the call, DayTim says: "It\'s time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()}."', style: TextStyle(color: p.muted)),
+        Text('When you answer the call, DayTim says: "It\'s time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()} now!"', style: TextStyle(color: p.muted)),
         TextButton.icon(
-          onPressed: () => VoiceService.speak("It's time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()}."),
+          onPressed: () => VoiceService.speak("It's time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()} now!"),
           icon: const Icon(Icons.volume_up_outlined),
           label: const Text('Hear it'),
         ),

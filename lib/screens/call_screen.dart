@@ -2,20 +2,36 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/notification_service.dart';
 import '../services/voice_service.dart';
-import '../state/prefs.dart';
 
 class CallScreen extends StatefulWidget {
   final int id;
   final String title, body, mode, speech;
-  final String? file;
-  const CallScreen({super.key, required this.id, required this.title, required this.body, required this.speech, this.mode = 'tts', this.file});
+  final String? file, taskId;
+  final int? due;
+  const CallScreen({
+    super.key,
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.speech,
+    this.mode = 'tts',
+    this.file,
+    this.taskId,
+    this.due,
+  });
   @override
   State<CallScreen> createState() => _CallScreenState();
 }
 
 class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
-  bool _answered = false, _closing = false;
+  bool _answered = false, _closing = false, _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    VoiceService.warmUp();
+  }
 
   @override
   void dispose() {
@@ -26,42 +42,53 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   Future<void> _answer() async {
     if (_answered) return;
     setState(() => _answered = true);
-    await NotificationService.dismiss(widget.id); // stops the ringing
+    NotificationService.dismiss(widget.id); // stops the ringtone, not awaited so speaking starts at once
+    var ok = false;
     try {
       final f = widget.file;
       if (widget.mode == 'rec' && f != null && File(f).existsSync()) {
         await VoiceService.playFile(f);
+        ok = true;
       } else {
-        await VoiceService.speak(widget.speech);
+        ok = await VoiceService.speak(widget.speech);
       }
     } catch (_) {}
-    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted || _closing) return; // hung up in the middle: task is not completed
+    if (ok && widget.taskId != null) {
+      setState(() => _done = true);
+      await NotificationService.completeTask(widget.taskId!, widget.title);
+      await Future.delayed(const Duration(milliseconds: 1400));
+    } else {
+      await Future.delayed(const Duration(milliseconds: 700));
+    }
     _end();
   }
 
-  Future<void> _end({bool snooze = false}) async {
+  Future<void> _end() async {
     if (_closing) return;
     _closing = true;
-    await VoiceService.stop();
-    await NotificationService.dismiss(widget.id);
-    if (snooze) {
-      await NotificationService.snooze(widget.title, widget.body, voice: widget.mode, file: widget.file, speech: widget.speech);
-    }
+    VoiceService.stop();
+    NotificationService.dismiss(widget.id);
     if (mounted) Navigator.of(context).pop();
   }
 
-  Widget _btn(IconData icon, String label, Color color, VoidCallback onTap) => Column(children: [
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(icon, color: Colors.white, size: 34),
+  Future<void> _stopReminders() async {
+    if (widget.taskId != null) await NotificationService.stopCalls(widget.taskId!, widget.due);
+    await _end();
+  }
+
+  Widget _big(IconData icon, String label, Color color, VoidCallback onTap) => Column(children: [
+        Material(
+          color: color,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 96, height: 96, child: Icon(icon, color: Colors.white, size: 44)),
           ),
         ),
-        const SizedBox(height: 10),
-        Text(label, style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 12),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
       ]);
 
   @override
@@ -72,34 +99,49 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         backgroundColor: const Color(0xFF14110F),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
             child: Column(children: [
-              const Spacer(),
-              Text(_answered ? 'On call with DayTim' : 'DayTim reminder', style: const TextStyle(color: Colors.white54, fontSize: 16)),
+              Text(_done ? 'Task completed' : (_answered ? 'On call' : 'Incoming call'), style: const TextStyle(color: Colors.white54, fontSize: 16)),
+              const SizedBox(height: 10),
+              const Text('DAYTIM', style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 2)),
               const SizedBox(height: 28),
               ScaleTransition(
-                scale: Tween(begin: 0.92, end: 1.08).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+                scale: _answered ? const AlwaysStoppedAnimation(1.0) : Tween(begin: 0.94, end: 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
                 child: Container(
                   width: 130,
                   height: 130,
-                  decoration: BoxDecoration(color: _answered ? Colors.green : const Color(0xFFE8501F), shape: BoxShape.circle),
-                  child: Icon(_answered ? Icons.record_voice_over : Icons.call, color: Colors.white, size: 60),
+                  decoration: BoxDecoration(color: _done ? Colors.green : const Color(0xFFE8501F), shape: BoxShape.circle),
+                  child: Icon(_done ? Icons.check : (_answered ? Icons.record_voice_over : Icons.calendar_month), color: Colors.white, size: 60),
                 ),
               ),
-              const SizedBox(height: 32),
-              Text(widget.title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              Text(_answered ? 'Speaking...' : widget.body, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 18)),
+              const SizedBox(height: 28),
+              const Text('Task', style: TextStyle(color: Colors.white54, fontSize: 14)),
+              const SizedBox(height: 4),
+              Text(widget.title, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
+              if (_answered && !_done) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Speaking...', style: TextStyle(color: Colors.white70, fontSize: 18))),
               const Spacer(),
               if (_answered)
-                _btn(Icons.call_end, 'Hang up', Colors.redAccent, () => _end())
-              else
+                _big(Icons.call_end, 'Hang up', Colors.redAccent, _end)
+              else ...[
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _btn(Icons.call_end, 'Decline', Colors.redAccent, () => _end()),
-                  _btn(Icons.snooze, 'Snooze ${Prefs.i.snoozeMinutes} min', Colors.blueGrey, () => _end(snooze: true)),
-                  _btn(Icons.call, 'Answer', Colors.green, _answer),
+                  _big(Icons.call_end, 'Decline', Colors.redAccent, _end),
+                  _big(Icons.call, 'Respond', Colors.green, _answer),
                 ]),
-              const SizedBox(height: 24),
+                if (widget.taskId != null) ...[
+                  const SizedBox(height: 28),
+                  OutlinedButton.icon(
+                    onPressed: _stopReminders,
+                    icon: const Icon(Icons.notifications_off_outlined),
+                    label: const Text('Stop reminders', style: TextStyle(fontSize: 16)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 56),
+                      foregroundColor: Colors.white70,
+                      side: const BorderSide(color: Colors.white24),
+                      shape: const StadiumBorder(),
+                    ),
+                  ),
+                ],
+              ],
             ]),
           ),
         ),

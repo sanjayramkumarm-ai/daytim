@@ -88,6 +88,16 @@ class Inbox extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> add(InboxItem item) async {
+    await load();
+    history.removeWhere((h) => h.key == item.key);
+    history.add(item);
+    history.sort((a, b) => b.when.compareTo(a.when));
+    if (history.length > _maxHistory) history = history.sublist(0, _maxHistory);
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> markRead(String key) async {
     for (final h in history) {
       if (h.key == key && !h.read) h.read = true;

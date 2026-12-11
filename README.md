@@ -67,3 +67,9 @@ Open Profile and tap Settings:
 - At the task time the phone rings with the phone ringtone and a call screen opens
 - Method 1: tap Answer and DayTim speaks "It's time to <task>", then the call ends
 - Method 2: record your own voice in the task form; it plays when you answer, then the call ends
+
+## DAYTIM call reminders
+- At a task's time the phone rings like an incoming call from DAYTIM with the task name
+- Respond: DayTim speaks (or plays your own recording), then the task is ticked as completed and a "Completed" entry is added to notification history
+- Decline or no answer: DAYTIM calls again every 2 minutes (up to 6 calls) until you respond
+- Stop reminders: cancels the remaining calls for that task

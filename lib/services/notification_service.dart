@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/models.dart';
@@ -18,6 +20,13 @@ class NotificationService {
   static bool _ready = false;
   static bool _showing = false;
 
+  /// Total calls for one task (the first call plus retries) and the gap between them.
+  static const int callAttempts = 6;
+  static const int retryMinutes = 2;
+
+  /// The app sets this so the Tasks list refreshes after a task is completed by a call.
+  static void Function()? onTaskCompleted;
+
   static const NotificationDetails _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'daytim_reminders',
@@ -28,21 +37,21 @@ class NotificationService {
     ),
   );
 
-  // Rings with the phone's own ringtone and opens the call screen on the lock screen.
+  // Rings like an incoming phone call: the phone's call ringtone, call category, full-screen screen.
   static NotificationDetails get _callDetails => NotificationDetails(
         android: AndroidNotificationDetails(
-          'daytim_calls2',
-          'Call alerts',
-          channelDescription: 'Rings like a call for important events',
+          'daytim_calls3',
+          'DAYTIM calls',
+          channelDescription: 'Incoming-call style reminders',
           importance: Importance.max,
           priority: Priority.max,
-          category: AndroidNotificationCategory.alarm,
+          category: AndroidNotificationCategory.call,
           fullScreenIntent: true,
           ongoing: true,
           autoCancel: false,
           playSound: true,
           sound: const UriAndroidNotificationSound('content://settings/system/ringtone_default'),
-          audioAttributesUsage: AudioAttributesUsage.alarm,
+          audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
           additionalFlags: Int32List.fromList(<int>[4]),
           visibility: NotificationVisibility.public,
           timeoutAfter: 60000,
@@ -65,7 +74,7 @@ class NotificationService {
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
         final p = launch!.notificationResponse?.payload;
-        Future.delayed(const Duration(milliseconds: 1500), () => _open(p));
+        Future.delayed(const Duration(milliseconds: 1200), () => _open(p));
       }
     } catch (e) {
       debugPrint('Notification init failed: $e');
@@ -90,6 +99,8 @@ class NotificationService {
               mode: (m['v'] as String?) ?? 'tts',
               file: m['f'] as String?,
               speech: (m['s'] as String?) ?? 'Reminder: ${m['t']}.',
+              taskId: m['tid'] as String?,
+              due: (m['due'] as num?)?.toInt(),
             ),
           ))
           .whenComplete(() => _showing = false);
@@ -156,35 +167,104 @@ class NotificationService {
     return exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
+  // ---- call attempts for one task get fixed ids, so they can be cancelled one by one ----
+  static int _hash(String s) {
+    var h = 17;
+    for (final c in s.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    return h;
+  }
+
+  static int _callId(String taskId, int k) => 100000 + (_hash(taskId) % 100000) * 10 + k;
+
+  static Future<void> cancelTaskCalls(String taskId) async {
+    for (var k = 0; k < 10; k++) {
+      await dismiss(_callId(taskId, k));
+    }
+  }
+
+  /// Respond finished: mark the task done, stop the retries, add a history entry.
+  static Future<void> completeTask(String taskId, String title) async {
+    await cancelTaskCalls(taskId);
+    try {
+      await Supabase.instance.client.from('tasks').update({'done': true}).eq('id', taskId);
+    } catch (e) {
+      // offline: remember it and save it the next time the app loads
+      try {
+        final p = await SharedPreferences.getInstance();
+        final l = p.getStringList('pending_done') ?? [];
+        if (!l.contains(taskId)) {
+          l.add(taskId);
+          await p.setStringList('pending_done', l);
+        }
+      } catch (_) {}
+    }
+    final now = DateTime.now();
+    await Inbox.i.add(InboxItem(
+      key: 'done:$taskId@${now.millisecondsSinceEpoch}',
+      kind: 'task',
+      title: 'Completed: $title',
+      body: 'Marked done after your DAYTIM call',
+      when: now,
+    ));
+    onTaskCompleted?.call();
+  }
+
+  static Future<void> flushPendingDone() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final l = p.getStringList('pending_done') ?? [];
+      if (l.isEmpty) return;
+      final left = <String>[];
+      for (final id in l) {
+        try {
+          await Supabase.instance.client.from('tasks').update({'done': true}).eq('id', id);
+        } catch (_) {
+          left.add(id);
+        }
+      }
+      await p.setStringList('pending_done', left);
+    } catch (_) {}
+  }
+
+  /// "Stop reminders": no more calls for this task (until its date or time is changed).
+  static Future<void> stopCalls(String taskId, int? due) async {
+    await cancelTaskCalls(taskId);
+    if (due == null) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final l = p.getStringList('stopped_calls') ?? [];
+      final k = '$taskId@$due';
+      if (!l.contains(k)) {
+        l.add(k);
+        await p.setStringList('stopped_calls', l);
+      }
+    } catch (_) {}
+  }
+
   static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode,
-      {bool call = false, String voice = 'tts', String? file, String? speech}) {
+      {bool call = false, String voice = 'tts', String? file, String? speech, String? taskId, int? due, int attempt = 0}) {
     return _plugin.zonedSchedule(
       id,
-      title,
-      body,
+      call ? 'DAYTIM is calling' : title,
+      call ? title : body,
       tz.TZDateTime.from(when, tz.UTC),
       call ? _callDetails : _details,
       androidScheduleMode: mode,
-      payload: call ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech}) : null,
+      payload: call
+          ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech, 'tid': taskId, 'due': due, 'a': attempt})
+          : null,
     );
   }
 
   static Future<void> testIn(int seconds, {bool call = false}) async {
     await init();
     try {
-      await _at(call ? 9997 : 9999, call ? 'Incoming reminder' : 'DayTim', 'Reminders are working', DateTime.now().add(Duration(seconds: seconds)), await _mode(),
+      await _at(call ? 9997 : 9999, call ? 'Test call' : 'DayTim', 'Reminders are working', DateTime.now().add(Duration(seconds: seconds)), await _mode(),
           call: call, speech: 'This is a test of your DayTim voice alert.');
     } catch (e) {
       debugPrint('Test reminder failed: $e');
-    }
-  }
-
-  static Future<void> snooze(String title, String body, {int? minutes, String voice = 'tts', String? file, String? speech}) async {
-    try {
-      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes ?? Prefs.i.snoozeMinutes)), await _mode(),
-          call: true, voice: voice, file: file, speech: speech);
-    } catch (e) {
-      debugPrint('Snooze failed: $e');
     }
   }
 
@@ -206,7 +286,11 @@ class NotificationService {
     await init();
     if (!_ready) return;
     try {
-      await _plugin.cancelAll();
+      // Only the scheduled ones are removed, so a call that is ringing right now keeps ringing.
+      final pending = await _plugin.pendingNotificationRequests();
+      for (final r in pending) {
+        await _plugin.cancel(r.id);
+      }
       if (!enabled) {
         await Inbox.i.setPending([]);
         return;
@@ -217,6 +301,11 @@ class NotificationService {
       var id = 1;
       const maxAlarms = 400;
       final planned = <InboxItem>[];
+
+      Set<String> stopped = {};
+      try {
+        stopped = ((await SharedPreferences.getInstance()).getStringList('stopped_calls') ?? []).toSet();
+      } catch (_) {}
 
       Future<void> sched(String key, String kind, String title, String body, DateTime when,
           {String style = 'both', String voice = 'tts', String? file, String? speech}) async {
@@ -247,15 +336,34 @@ class NotificationService {
         }
       }
 
-      // Tasks: only on the due date and time. Done tasks are skipped.
-      // The call speaks the task name, or plays the user's own recording.
+      // Tasks: a message at the due time, then DAYTIM calls. Unanswered calls repeat every
+      // retryMinutes until the user responds (task completed) or presses Stop reminders.
       for (final t in tasks) {
         if (t.done || t.due == null) continue;
         final d = t.due!;
         final m = t.dueMinutes ?? Prefs.i.defaultTaskMinutes;
-        await sched('task:${t.id}', 'task', t.title, t.dueMinutes == null ? 'Task due today' : 'Task due now',
-            DateTime(d.year, d.month, d.day, m ~/ 60, m % 60),
-            style: 'both', voice: t.voiceMode, file: t.voiceFile, speech: "It's time to ${_lower(t.title)}.");
+        final at = DateTime(d.year, d.month, d.day, m ~/ 60, m % 60);
+        final dueMs = at.millisecondsSinceEpoch;
+
+        await sched('task:${t.id}', 'task', t.title, t.dueMinutes == null ? 'Task due today' : 'Task due now', at, style: 'notify');
+
+        if (stopped.contains('${t.id}@$dueMs')) continue;
+        final speech = "It's time to ${_lower(t.title)} now!";
+        for (var k = 0; k < callAttempts; k++) {
+          final when = at.add(Duration(minutes: retryMinutes * k));
+          if (!when.isAfter(now)) continue;
+          if (k > 0) {
+            planned.add(InboxItem(
+              key: 'task-call:${t.id}:$k@${when.millisecondsSinceEpoch}',
+              kind: 'task',
+              title: 'Missed call: ${t.title}',
+              body: 'DAYTIM called again',
+              when: when,
+            ));
+          }
+          await _at(_callId(t.id, k), t.title, 'Task due now', when, mode,
+              call: true, voice: t.voiceMode, file: t.voiceFile, speech: speech, taskId: t.id, due: dueMs, attempt: k);
+        }
       }
 
       for (final c in countdowns) {

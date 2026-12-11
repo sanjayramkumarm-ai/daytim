@@ -38,6 +38,7 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
     await Prefs.i.load();
     await Inbox.i.load();
+    NotificationService.onTaskCompleted = () => load(silent: true);
     Prefs.i.addListener(() {
       notifyListeners();
       _reschedule();
@@ -76,6 +77,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     }
     try {
+      await NotificationService.flushPendingDone();
       events = await svc.events();
       tasks = await svc.tasks();
       habits = await svc.habits();

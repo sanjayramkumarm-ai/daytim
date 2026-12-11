@@ -9,8 +9,8 @@ class VoiceService {
   static final AudioRecorder _rec = AudioRecorder();
   static final FlutterTts _tts = FlutterTts();
   static AudioPlayer? _player;
+  static bool _ttsReady = false;
 
-  /// Starts recording. Returns the file path, or null if the microphone is not allowed.
   static Future<String?> startRecording() async {
     if (!await _rec.hasPermission()) return null;
     final dir = await getApplicationDocumentsDirectory();
@@ -29,7 +29,6 @@ class VoiceService {
     } catch (_) {}
   }
 
-  /// Plays a recorded file and waits until it has finished.
   static Future<void> playFile(String path) async {
     final p = _player ??= AudioPlayer();
     await p.stop();
@@ -42,14 +41,27 @@ class VoiceService {
     await sub.cancel();
   }
 
-  /// Speaks the text and waits until it has finished.
-  static Future<void> speak(String text) async {
+  /// Gets the voice engine ready so speaking starts instantly when the call is answered.
+  static Future<void> warmUp() async {
+    if (_ttsReady) return;
     try {
       await _tts.setLanguage('en-US');
       await _tts.setSpeechRate(0.45);
+      await _tts.setVolume(1.0);
       await _tts.awaitSpeakCompletion(true);
-      await _tts.speak(text);
+      _ttsReady = true;
     } catch (_) {}
+  }
+
+  /// Speaks the text and waits until it has finished. Returns false if it could not speak.
+  static Future<bool> speak(String text) async {
+    try {
+      await warmUp();
+      final r = await _tts.speak(text);
+      return r == 1;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<void> stop() async {
