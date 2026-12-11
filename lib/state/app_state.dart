@@ -215,7 +215,8 @@ class AppState extends ChangeNotifier {
         await svc.addEvent(title: title, startsAt: startsAt, color: color, notes: notes, imageUrl: url, repeatRule: repeatRule, remindMinutes: remindMinutes, alertType: alertType);
       });
 
-  Future<void> addTask(String title, String priority, DateTime? due, [int? dueMinutes]) => _run(() => svc.addTask(title: title, priority: priority, due: due, dueMinutes: dueMinutes));
+  Future<void> addTask(String title, String priority, DateTime? due, [int? dueMinutes, String voiceMode = 'tts', String? voiceFile]) =>
+      _run(() => svc.addTask(title: title, priority: priority, due: due, dueMinutes: dueMinutes, voiceMode: voiceMode, voiceFile: voiceFile));
   Future<void> addHabit(String title) => _run(() => svc.addHabit(title));
   Future<void> addCountdown(String title, DateTime date, String note, bool yearly) =>
       _run(() => svc.addCountdown(title: title, date: date, note: note, repeatYearly: yearly));
@@ -237,8 +238,8 @@ class AppState extends ChangeNotifier {
         await svc.updateEvent(id, title: title, startsAt: startsAt, color: color, notes: notes, imageUrl: url, repeatRule: repeatRule, remindMinutes: remindMinutes, alertType: alertType);
       });
 
-  Future<void> updateTask(String id, String title, String priority, DateTime? due, [int? dueMinutes]) =>
-      _run(() => svc.updateTask(id, title: title, priority: priority, due: due, dueMinutes: dueMinutes));
+  Future<void> updateTask(String id, String title, String priority, DateTime? due, [int? dueMinutes, String voiceMode = 'tts', String? voiceFile]) =>
+      _run(() => svc.updateTask(id, title: title, priority: priority, due: due, dueMinutes: dueMinutes, voiceMode: voiceMode, voiceFile: voiceFile));
   Future<void> updateHabit(String id, String title) => _run(() => svc.updateHabit(id, title));
   Future<void> updateCountdown(String id, String title, DateTime date, String note, bool yearly) =>
       _run(() => svc.updateCountdown(id, title: title, date: date, note: note, repeatYearly: yearly));

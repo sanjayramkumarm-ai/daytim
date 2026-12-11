@@ -1,3 +1,4 @@
+import 'package:daytim/services/voice_service.dart';
 import 'package:daytim/state/prefs.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -41,6 +42,10 @@ class _CreateSheetState extends State<_CreateSheet> {
   bool _yearly = false;
   bool _hasDue = true;
   TimeOfDay? _dueTime;
+  String _voiceMode = 'tts';
+  String? _voiceFile;
+  String? _origVoice;
+  bool _recording = false;
   String _repeat = 'none';
   int? _remind = Prefs.i.defaultRemind;
   String _alert = Prefs.i.defaultAlert;
@@ -78,6 +83,9 @@ class _CreateSheetState extends State<_CreateSheet> {
       _tab = 1;
       _title.text = e.title;
       _priority = e.priority;
+      _voiceMode = e.voiceMode;
+      _voiceFile = e.voiceFile;
+      _origVoice = e.voiceFile;
       _hasDue = e.due != null;
       if (e.due != null) _date = e.due!;
       if (e.dueMinutes != null) _dueTime = TimeOfDay(hour: e.dueMinutes! ~/ 60, minute: e.dueMinutes! % 60);
@@ -93,6 +101,82 @@ class _CreateSheetState extends State<_CreateSheet> {
     } else {
       _tab = widget.initial;
     }
+  }
+
+  @override
+  void dispose() {
+    VoiceService.stop();
+    super.dispose();
+  }
+
+  Future<void> _startRec() async {
+    final path = await VoiceService.startRecording();
+    if (!mounted) return;
+    if (path == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow the microphone to record your voice')));
+      return;
+    }
+    setState(() {
+      _recording = true;
+      _voiceFile = path;
+    });
+  }
+
+  Future<void> _stopRec() async {
+    final path = await VoiceService.stopRecording();
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      if (path != null) _voiceFile = path;
+    });
+  }
+
+  List<Widget> _voiceSection() {
+    final p = Palette.of(context);
+    final hasFile = _voiceFile != null && !_recording;
+    return [
+      _label('Voice call alert'),
+      _chips<String>([MapEntry('DayTim speaks', 'tts'), MapEntry('My recording', 'rec')], _voiceMode, (v) => _voiceMode = v),
+      const SizedBox(height: 8),
+      if (_voiceMode == 'tts') ...[
+        Text('When you answer the call, DayTim says: "It\'s time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()}."', style: TextStyle(color: p.muted)),
+        TextButton.icon(
+          onPressed: () => VoiceService.speak("It's time to ${_title.text.trim().isEmpty ? 'do your task' : _title.text.trim().toLowerCase()}."),
+          icon: const Icon(Icons.volume_up_outlined),
+          label: const Text('Hear it'),
+        ),
+      ] else ...[
+        Text('Record your own voice, for example: "Hey! It\'s time to drink water now." It plays when you answer the call.', style: TextStyle(color: p.muted)),
+        const SizedBox(height: 8),
+        Row(children: [
+          if (_recording)
+            FilledButton.icon(
+              onPressed: _stopRec,
+              style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+              icon: const Icon(Icons.stop),
+              label: const Text('Stop recording'),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: _startRec,
+              icon: const Icon(Icons.mic),
+              label: Text(hasFile ? 'Record again' : 'Record voice'),
+            ),
+          if (hasFile) ...[
+            IconButton(tooltip: 'Play', icon: const Icon(Icons.play_circle_outline), onPressed: () => VoiceService.playFile(_voiceFile!)),
+            IconButton(
+              tooltip: 'Delete recording',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () {
+                if (_voiceFile != _origVoice) VoiceService.deleteFile(_voiceFile);
+                setState(() => _voiceFile = null);
+              },
+            ),
+          ],
+        ]),
+        if (_recording) const Padding(padding: EdgeInsets.only(top: 4), child: Text('Recording... speak now', style: TextStyle(color: Colors.redAccent))),
+      ],
+    ];
   }
 
   Future<void> _pickDate() async {
@@ -136,12 +220,17 @@ class _CreateSheetState extends State<_CreateSheet> {
         }
       case 1:
         {
+          if (_voiceMode == 'rec' && _voiceFile == null) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Record your voice first, or choose "DayTim speaks"')));
+            setState(() => _saving = false);
+            return;
+          }
           final due = _hasDue ? _date : null;
           final dm = (_hasDue && _dueTime != null) ? _dueTime!.hour * 60 + _dueTime!.minute : null;
           if (ed is TaskItem) {
-            await s.updateTask(ed.id, title, _priority, due, dm);
+            await s.updateTask(ed.id, title, _priority, due, dm, _voiceMode, _voiceMode == 'rec' ? _voiceFile : null);
           } else {
-            await s.addTask(title, _priority, due, dm);
+            await s.addTask(title, _priority, due, dm, _voiceMode, _voiceMode == 'rec' ? _voiceFile : null);
           }
           break;
         }
@@ -270,6 +359,7 @@ class _CreateSheetState extends State<_CreateSheet> {
             ]),
             if (_hasDue && _dueTime != null)
               Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => _dueTime = null), child: const Text('Clear time'))),
+            ..._voiceSection(),
           ],
           if (_tab == 3)
             SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Repeat every year'), value: _yearly, activeColor: DT.accent, onChanged: (v) => setState(() => _yearly = v)),

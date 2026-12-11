@@ -53,3 +53,17 @@ Open Profile and tap Settings:
 - Language & Region: English (more languages planned), time zone
 - Help & Support: FAQs, contact support, report a problem
 - About: version, terms, privacy policy, licenses
+
+## Progress and shared calendars
+- Progress page: streak, XP and levels, badges, mood tracker, habit heatmap, weekly report
+- Shared calendars: invite by email, can-edit or can-view roles, accept or decline invitations
+
+## Notifications
+- One-time events remind only on their own date; only repeating events remind on several days
+- Notification bell opens a popup of reminders that have rung; swipe one to delete it
+- Completing a task cancels its pending reminder
+
+## Voice call alerts for tasks
+- At the task time the phone rings with the phone ringtone and a call screen opens
+- Method 1: tap Answer and DayTim speaks "It's time to <task>", then the call ends
+- Method 2: record your own voice in the task form; it plays when you answer, then the call ends

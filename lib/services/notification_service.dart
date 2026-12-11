@@ -28,6 +28,7 @@ class NotificationService {
     ),
   );
 
+  // Rings with the phone's own ringtone and opens the call screen on the lock screen.
   static NotificationDetails get _callDetails => NotificationDetails(
         android: AndroidNotificationDetails(
           'daytim_calls2',
@@ -82,7 +83,14 @@ class NotificationService {
       nav
           .push(MaterialPageRoute(
             fullscreenDialog: true,
-            builder: (_) => CallScreen(id: m['id'] as int, title: m['t'] as String, body: m['b'] as String),
+            builder: (_) => CallScreen(
+              id: m['id'] as int,
+              title: m['t'] as String,
+              body: m['b'] as String,
+              mode: (m['v'] as String?) ?? 'tts',
+              file: m['f'] as String?,
+              speech: (m['s'] as String?) ?? 'Reminder: ${m['t']}.',
+            ),
           ))
           .whenComplete(() => _showing = false);
     } catch (e) {
@@ -148,7 +156,8 @@ class NotificationService {
     return exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode, {bool call = false}) {
+  static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode,
+      {bool call = false, String voice = 'tts', String? file, String? speech}) {
     return _plugin.zonedSchedule(
       id,
       title,
@@ -156,22 +165,24 @@ class NotificationService {
       tz.TZDateTime.from(when, tz.UTC),
       call ? _callDetails : _details,
       androidScheduleMode: mode,
-      payload: call ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body}) : null,
+      payload: call ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech}) : null,
     );
   }
 
   static Future<void> testIn(int seconds, {bool call = false}) async {
     await init();
     try {
-      await _at(call ? 9997 : 9999, call ? 'Incoming reminder' : 'DayTim', 'Reminders are working', DateTime.now().add(Duration(seconds: seconds)), await _mode(), call: call);
+      await _at(call ? 9997 : 9999, call ? 'Incoming reminder' : 'DayTim', 'Reminders are working', DateTime.now().add(Duration(seconds: seconds)), await _mode(),
+          call: call, speech: 'This is a test of your DayTim voice alert.');
     } catch (e) {
       debugPrint('Test reminder failed: $e');
     }
   }
 
-  static Future<void> snooze(String title, String body, {int? minutes}) async {
+  static Future<void> snooze(String title, String body, {int? minutes, String voice = 'tts', String? file, String? speech}) async {
     try {
-      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes ?? Prefs.i.snoozeMinutes)), await _mode(), call: true);
+      await _at(9998, title, body, DateTime.now().add(Duration(minutes: minutes ?? Prefs.i.snoozeMinutes)), await _mode(),
+          call: true, voice: voice, file: file, speech: speech);
     } catch (e) {
       debugPrint('Snooze failed: $e');
     }
@@ -184,8 +195,8 @@ class NotificationService {
     return 'Tomorrow';
   }
 
-  /// Re-plans every phone alert from scratch. Done tasks, deleted items and
-  /// past times are skipped, so nothing stale is ever scheduled.
+  static String _lower(String s) => s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+
   static Future<void> rescheduleAll({
     required bool enabled,
     required List<EventItem> events,
@@ -207,15 +218,17 @@ class NotificationService {
       const maxAlarms = 400;
       final planned = <InboxItem>[];
 
-      Future<void> sched(String key, String kind, String title, String body, DateTime when, {String style = 'both'}) async {
+      Future<void> sched(String key, String kind, String title, String body, DateTime when,
+          {String style = 'both', String voice = 'tts', String? file, String? speech}) async {
         if (!when.isAfter(now) || id >= maxAlarms) return;
         planned.add(InboxItem(key: '$key@${when.millisecondsSinceEpoch}', kind: kind, title: title, body: body, when: when));
         if (style != 'call') await _at(id++, title, body, when, mode);
-        if (style == 'call' || style == 'both') await _at(id++, title, body, when, mode, call: true);
+        if (style == 'call' || style == 'both') {
+          await _at(id++, title, body, when, mode, call: true, voice: voice, file: file, speech: speech);
+        }
       }
 
-      // Events. One-time events ring once, on their own date.
-      // Only events with a Repeat rule ring on more than one day (next 45 days).
+      // Events: one-time events ring once on their own date; only repeating events ring on more days.
       for (final e in events) {
         if (e.remindMinutes == null) continue;
         final starts = <DateTime>[];
@@ -230,21 +243,21 @@ class NotificationService {
         for (final start in starts) {
           await sched('event:${e.id}', 'event', e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${DateFormat('h:mm a').format(start)}',
               start.subtract(Duration(minutes: e.remindMinutes!)),
-              style: e.alertType);
+              style: e.alertType, speech: 'Reminder: ${e.title}.');
         }
       }
 
-      // Tasks. Only on the due date, at the chosen time. Done tasks are skipped.
+      // Tasks: only on the due date and time. Done tasks are skipped.
+      // The call speaks the task name, or plays the user's own recording.
       for (final t in tasks) {
         if (t.done || t.due == null) continue;
         final d = t.due!;
         final m = t.dueMinutes ?? Prefs.i.defaultTaskMinutes;
         await sched('task:${t.id}', 'task', t.title, t.dueMinutes == null ? 'Task due today' : 'Task due now',
             DateTime(d.year, d.month, d.day, m ~/ 60, m % 60),
-            style: 'both');
+            style: 'both', voice: t.voiceMode, file: t.voiceFile, speech: "It's time to ${_lower(t.title)}.");
       }
 
-      // Countdowns: 9:00 AM the day before and on the day.
       for (final c in countdowns) {
         final d = c.target;
         await sched('cd-pre:${c.id}', 'countdown', 'Tomorrow: ${c.title}', c.note.isEmpty ? 'Your countdown is almost here.' : c.note,
@@ -252,7 +265,7 @@ class NotificationService {
             style: 'notify');
         await sched('cd:${c.id}', 'countdown', 'Today: ${c.title}', c.note.isEmpty ? 'The day is here.' : c.note,
             DateTime(d.year, d.month, d.day, 9),
-            style: 'both');
+            style: 'both', speech: 'Today is ${c.title}.');
       }
 
       await Inbox.i.setPending(planned);

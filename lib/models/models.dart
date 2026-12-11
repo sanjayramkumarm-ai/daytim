@@ -65,14 +65,18 @@ class TaskItem {
   final String id, title, priority;
   final DateTime? due;
   final int? dueMinutes;
+  final String voiceMode;
+  final String? voiceFile;
   final bool done;
-  TaskItem({required this.id, required this.title, required this.priority, this.due, this.dueMinutes, required this.done});
+  TaskItem({required this.id, required this.title, required this.priority, this.due, this.dueMinutes, this.voiceMode = 'tts', this.voiceFile, required this.done});
   factory TaskItem.fromMap(Map<String, dynamic> m) => TaskItem(
         id: m['id'],
         title: m['title'],
         priority: m['priority'] ?? 'medium',
         due: m['due'] == null ? null : DateTime.parse(m['due']),
         dueMinutes: (m['due_minutes'] as num?)?.toInt(),
+        voiceMode: m['voice_mode'] ?? 'tts',
+        voiceFile: m['voice_file'],
         done: m['done'] ?? false,
       );
   bool get overdue => !done && due != null && due!.isBefore(dateOnly(DateTime.now()));
