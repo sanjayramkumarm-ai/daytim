@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../services/data_service.dart';
 import '../services/notification_service.dart';
 import 'prefs.dart';
+import 'inbox.dart';
 import 'progress.dart';
 
 class AppState extends ChangeNotifier {
@@ -36,6 +37,7 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     } catch (_) {}
     await Prefs.i.load();
+    await Inbox.i.load();
     Prefs.i.addListener(() {
       notifyListeners();
       _reschedule();
@@ -62,6 +64,7 @@ class AppState extends ChangeNotifier {
     _logs.clear();
     name = '';
     avatarUrl = null;
+    Inbox.i.clear();
     NotificationService.cancelAll();
     notifyListeners();
   }

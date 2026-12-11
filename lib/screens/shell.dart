@@ -1,3 +1,5 @@
+import 'package:daytim/screens/inbox_screen.dart';
+import 'package:daytim/state/inbox.dart';
 import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -34,6 +36,7 @@ class _ShellState extends State<Shell> {
       appBar: AppBar(
         title: Text('DayTim', style: serif(context, size: 24)),
         actions: [
+          ListenableBuilder(listenable: Inbox.i, builder: (context, _) => IconButton(icon: Badge(isLabelVisible: Inbox.i.unread > 0, label: Text('${Inbox.i.unread}'), child: const Icon(Icons.notifications_none)), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InboxScreen())))),
           IconButton(icon: const Icon(Icons.search), onPressed: () => showSearch(context: context, delegate: DaySearch(context))),
           IconButton(
             icon: Icon(s.dark ? Icons.dark_mode_outlined : Icons.light_mode_outlined),

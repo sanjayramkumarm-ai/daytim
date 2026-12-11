@@ -1,4 +1,3 @@
-import 'package:daytim/state/prefs.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -9,6 +8,8 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import '../models/models.dart';
 import '../screens/call_screen.dart';
+import '../state/inbox.dart';
+import '../state/prefs.dart';
 
 final GlobalKey<NavigatorState> navKey = GlobalKey<NavigatorState>();
 
@@ -27,7 +28,6 @@ class NotificationService {
     ),
   );
 
-  // Rings like an incoming call / alarm and opens a full screen on the lock screen.
   static NotificationDetails get _callDetails => NotificationDetails(
         android: AndroidNotificationDetails(
           'daytim_calls2',
@@ -40,9 +40,9 @@ class NotificationService {
           ongoing: true,
           autoCancel: false,
           playSound: true,
-          sound: UriAndroidNotificationSound('content://settings/system/ringtone_default'),
+          sound: const UriAndroidNotificationSound('content://settings/system/ringtone_default'),
           audioAttributesUsage: AudioAttributesUsage.alarm,
-          additionalFlags: Int32List.fromList(<int>[4]), // keep ringing until dismissed
+          additionalFlags: Int32List.fromList(<int>[4]),
           visibility: NotificationVisibility.public,
           timeoutAfter: 60000,
         ),
@@ -184,6 +184,8 @@ class NotificationService {
     return 'Tomorrow';
   }
 
+  /// Re-plans every phone alert from scratch. Done tasks, deleted items and
+  /// past times are skipped, so nothing stale is ever scheduled.
   static Future<void> rescheduleAll({
     required bool enabled,
     required List<EventItem> events,
@@ -194,44 +196,66 @@ class NotificationService {
     if (!_ready) return;
     try {
       await _plugin.cancelAll();
-      if (!enabled) return;
+      if (!enabled) {
+        await Inbox.i.setPending([]);
+        return;
+      }
       final mode = await _mode();
       final now = DateTime.now();
       final today = dateOnly(now);
       var id = 1;
       const maxAlarms = 400;
+      final planned = <InboxItem>[];
 
-      Future<void> sched(String title, String body, DateTime when, {String style = 'both'}) async {
+      Future<void> sched(String key, String kind, String title, String body, DateTime when, {String style = 'both'}) async {
         if (!when.isAfter(now) || id >= maxAlarms) return;
+        planned.add(InboxItem(key: '$key@${when.millisecondsSinceEpoch}', kind: kind, title: title, body: body, when: when));
         if (style != 'call') await _at(id++, title, body, when, mode);
         if (style == 'call' || style == 'both') await _at(id++, title, body, when, mode, call: true);
       }
 
+      // Events. One-time events ring once, on their own date.
+      // Only events with a Repeat rule ring on more than one day (next 45 days).
       for (final e in events) {
         if (e.remindMinutes == null) continue;
-        for (var i = 0; i <= 45; i++) {
-          final d = today.add(Duration(days: i));
-          if (!e.occursOn(d)) continue;
-          final start = e.onDay(d);
-          await sched(e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${Prefs.i.timeFmt.format(start)}',
+        final starts = <DateTime>[];
+        if (e.repeats) {
+          for (var i = 0; i <= 45; i++) {
+            final d = today.add(Duration(days: i));
+            if (e.occursOn(d)) starts.add(e.onDay(d));
+          }
+        } else {
+          starts.add(e.startsAt);
+        }
+        for (final start in starts) {
+          await sched('event:${e.id}', 'event', e.title, '${_remindText(e.remindMinutes!)} \u00b7 ${DateFormat('h:mm a').format(start)}',
               start.subtract(Duration(minutes: e.remindMinutes!)),
               style: e.alertType);
         }
       }
 
+      // Tasks. Only on the due date, at the chosen time. Done tasks are skipped.
       for (final t in tasks) {
         if (t.done || t.due == null) continue;
         final d = t.due!;
         final m = t.dueMinutes ?? Prefs.i.defaultTaskMinutes;
-        await sched(t.dueMinutes == null ? 'Task due today' : 'Task due now', t.title, DateTime(d.year, d.month, d.day, m ~/ 60, m % 60));
+        await sched('task:${t.id}', 'task', t.title, t.dueMinutes == null ? 'Task due today' : 'Task due now',
+            DateTime(d.year, d.month, d.day, m ~/ 60, m % 60),
+            style: 'both');
       }
 
+      // Countdowns: 9:00 AM the day before and on the day.
       for (final c in countdowns) {
         final d = c.target;
-        await sched('Tomorrow: ${c.title}', c.note.isEmpty ? 'Your countdown is almost here.' : c.note,
-            DateTime(d.year, d.month, d.day, 9).subtract(const Duration(days: 1)));
-        await sched('Today: ${c.title}', c.note.isEmpty ? 'The day is here.' : c.note, DateTime(d.year, d.month, d.day, 9), style: 'both');
+        await sched('cd-pre:${c.id}', 'countdown', 'Tomorrow: ${c.title}', c.note.isEmpty ? 'Your countdown is almost here.' : c.note,
+            DateTime(d.year, d.month, d.day, 9).subtract(const Duration(days: 1)),
+            style: 'notify');
+        await sched('cd:${c.id}', 'countdown', 'Today: ${c.title}', c.note.isEmpty ? 'The day is here.' : c.note,
+            DateTime(d.year, d.month, d.day, 9),
+            style: 'both');
       }
+
+      await Inbox.i.setPending(planned);
     } catch (e) {
       debugPrint('Scheduling failed: $e');
     }
