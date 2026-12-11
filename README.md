@@ -31,17 +31,6 @@ Flutter · Dart · Supabase (Auth, Postgres with Row Level Security, Storage) ·
 
 Database changes for v2 are in `supabase/migration_v2.sql`.
 
-## v3: Settings
-- Account & Profile: change name, photo and password, sign out
-- Appearance: system, light or dark theme
-- Notifications & Reminders: default alert style and reminder time, snooze length, default task time, test buttons, permission check
-- Calendar Preferences: 12h/24h time and date format, applied across the app
-- Data & Backup: export and import as JSON, delete all data
-- Privacy & Security: app lock with fingerprint, face or phone PIN
-- Language & Region: time zone display (more languages coming)
-- Help & Support: FAQs, contact support, report a problem
-- About: version, terms, privacy policy, licenses
-
 ## Settings (v3)
 Open Profile and tap Settings:
 - Account & Profile: name, profile photo, change password, sign out
@@ -73,3 +62,8 @@ Open Profile and tap Settings:
 - Respond: DayTim speaks (or plays your own recording), then the task is ticked as completed and a "Completed" entry is added to notification history
 - Decline or no answer: DAYTIM calls again every 2 minutes (up to 6 calls) until you respond
 - Stop reminders: cancels the remaining calls for that task
+
+## Habits
+- Add a habit with a name, description, repeat days (daily, Mon-Fri or custom) and a reminder time
+- Each day has its own checkbox; yesterday's tick never completes today's habit
+- Days a habit is not scheduled do not break its streak

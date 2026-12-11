@@ -18,3 +18,8 @@ alter table public.tasks
 
 -- The shared calendar tables (calendars, calendar_members, shared_events) were created
 -- separately in the SQL Editor. Paste that SQL into this file to keep it in the repo too.
+
+alter table public.habits
+  add column if not exists description text default '',
+  add column if not exists repeat_days text default '1,2,3,4,5,6,7',
+  add column if not exists remind_time int;

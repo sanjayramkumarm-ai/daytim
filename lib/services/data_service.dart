@@ -87,14 +87,16 @@ class DataService {
   Future<void> updateTask(String id, {required String title, required String priority, DateTime? due, int? dueMinutes, String voiceMode = 'tts', String? voiceFile}) =>
       _db.from('tasks').update({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due), 'due_minutes': due == null ? null : dueMinutes, 'voice_mode': voiceMode, 'voice_file': voiceFile}).eq('id', id);
 
-  Future<void> updateHabit(String id, String title) => _db.from('habits').update({'title': title}).eq('id', id);
+  Future<void> updateHabit(String id, String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
+      _db.from('habits').update({'title': title, 'description': description, 'repeat_days': repeatDays, 'remind_time': remindTime}).eq('id', id);
 
   Future<void> updateCountdown(String id, {required String title, required DateTime date, String note = '', bool repeatYearly = false}) =>
       _db.from('countdowns').update({'title': title, 'date': dayKey(date), 'note': note, 'repeat_yearly': repeatYearly}).eq('id', id);
   Future<void> addTask({required String title, required String priority, DateTime? due, int? dueMinutes, String voiceMode = 'tts', String? voiceFile}) =>
       _db.from('tasks').insert({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due), 'due_minutes': due == null ? null : dueMinutes, 'voice_mode': voiceMode, 'voice_file': voiceFile});
 
-  Future<void> addHabit(String title) => _db.from('habits').insert({'title': title});
+  Future<void> addHabit(String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
+      _db.from('habits').insert({'title': title, 'description': description, 'repeat_days': repeatDays, 'remind_time': remindTime});
 
   Future<void> addCountdown({required String title, required DateTime date, String note = '', bool repeatYearly = false}) =>
       _db.from('countdowns').insert({'title': title, 'date': dayKey(date), 'note': note, 'repeat_yearly': repeatYearly});

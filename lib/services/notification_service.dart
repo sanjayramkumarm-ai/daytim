@@ -282,6 +282,8 @@ class NotificationService {
     required List<EventItem> events,
     required List<TaskItem> tasks,
     required List<Countdown> countdowns,
+    List<Habit> habits = const [],
+    bool Function(String habitId, DateTime day)? habitDone,
   }) async {
     await init();
     if (!_ready) return;
@@ -363,6 +365,21 @@ class NotificationService {
           }
           await _at(_callId(t.id, k), t.title, 'Task due now', when, mode,
               call: true, voice: t.voiceMode, file: t.voiceFile, speech: speech, taskId: t.id, due: dueMs, attempt: k);
+        }
+      }
+
+      // Habits: a message at the reminder time on each scheduled day (next 14 days).
+      // A habit already ticked today does not remind again today.
+      for (final h in habits) {
+        final rt = h.remindTime;
+        if (rt == null) continue;
+        for (var i = 0; i <= 14; i++) {
+          final d = today.add(Duration(days: i));
+          if (!h.scheduledOn(d)) continue;
+          if (i == 0 && (habitDone?.call(h.id, d) ?? false)) continue;
+          await sched('habit:${h.id}', 'habit', h.title, h.description.isEmpty ? 'Time for your habit' : h.description,
+              DateTime(d.year, d.month, d.day, rt ~/ 60, rt % 60),
+              style: 'notify');
         }
       }
 

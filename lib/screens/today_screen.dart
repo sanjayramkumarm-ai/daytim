@@ -17,7 +17,7 @@ class TodayScreen extends StatelessWidget {
     final now = DateTime.now();
     final next = s.upNext;
     final cd = s.nextCountdown;
-    final pct = s.habits.isEmpty ? 0 : (s.habitsDoneToday * 100 / s.habits.length).round();
+    final pct = s.habits.isEmpty ? 0 : (s.habitsDoneToday * 100 / s.habitsDueToday.length).round();
     final today = s.eventsOn(now);
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -36,7 +36,7 @@ class TodayScreen extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [Icon(Icons.local_fire_department_outlined, size: 16, color: Colors.white70), SizedBox(width: 6), Text('Habits today', style: TextStyle(color: Colors.white70))]),
           const SizedBox(height: 8),
-          Text('${s.habitsDoneToday}/${s.habits.length}', style: serif(context, size: 38).copyWith(color: Colors.white)),
+          Text('${s.habitsDoneToday}/${s.habitsDueToday.length}', style: serif(context, size: 38).copyWith(color: Colors.white)),
           Text('$pct% complete', style: const TextStyle(color: Colors.white)),
         ]),
       ),

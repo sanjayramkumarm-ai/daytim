@@ -21,7 +21,7 @@ Future<void> showInboxSheet(BuildContext context) {
 class _InboxSheet extends StatelessWidget {
   const _InboxSheet();
 
-  IconData _icon(String kind) => kind == 'task' ? Icons.checklist : (kind == 'countdown' ? Icons.track_changes : Icons.event);
+  IconData _icon(String kind) => kind == 'habit' ? Icons.local_fire_department_outlined : kind == 'task' ? Icons.checklist : (kind == 'countdown' ? Icons.track_changes : Icons.event);
 
   @override
   Widget build(BuildContext context) {

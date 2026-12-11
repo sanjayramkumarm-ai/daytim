@@ -15,7 +15,7 @@ class InsightsScreen extends StatelessWidget {
     final levels = ['high', 'medium', 'low'];
     int count(String lv, bool done) => s.tasks.where((t) => t.priority == lv && t.done == done).length;
     final maxV = levels.map((l) => count(l, true) + count(l, false)).fold<int>(0, (a, b) => a > b ? a : b);
-    final pct = s.habits.isEmpty ? 0 : (s.habitsDoneToday * 100 / s.habits.length).round();
+    final pct = s.habits.isEmpty ? 0 : (s.habitsDoneToday * 100 / s.habitsDueToday.length).round();
     final now = DateTime.now();
     final monthEvents = s.eventsThisMonth;
 
@@ -59,7 +59,7 @@ class InsightsScreen extends StatelessWidget {
           Row(children: [
             Text('$pct%', style: serif(context, size: 48)),
             const SizedBox(width: 14),
-            Expanded(child: Text('Habits done today\n${s.habitsDoneToday} of ${s.habits.length}', style: TextStyle(color: p.muted))),
+            Expanded(child: Text('Habits done today\n${s.habitsDoneToday} of ${s.habitsDueToday.length}', style: TextStyle(color: p.muted))),
           ]),
         ]),
       ),

@@ -109,6 +109,8 @@ class AppState extends ChangeNotifier {
         events: events,
         tasks: tasks,
         countdowns: countdowns,
+        habits: habits,
+        habitDone: habitDone,
       );
 
   Future<void> _run(Future<void> Function() action) async {
@@ -147,15 +149,27 @@ class AppState extends ChangeNotifier {
 
   int get openTasks => tasks.where((t) => !t.done).length;
   bool habitDone(String id, DateTime d) => _logs[id]?.contains(dayKey(d)) ?? false;
-  int get habitsDoneToday => habits.where((h) => habitDone(h.id, DateTime.now())).length;
-  int get habitsToGo => habits.length - habitsDoneToday;
+  List<Habit> get habitsDueToday => habits.where((h) => h.scheduledOn(DateTime.now())).toList();
+  int get habitsDoneToday => habitsDueToday.where((h) => habitDone(h.id, DateTime.now())).length;
+  int get habitsToGo => habitsDueToday.length - habitsDoneToday;
 
   int streak(String habitId) {
-    var d = dateOnly(DateTime.now());
-    if (!habitDone(habitId, d)) d = d.subtract(const Duration(days: 1));
+    Habit? h;
+    for (final x in habits) {
+      if (x.id == habitId) h = x;
+    }
+    final today = dateOnly(DateTime.now());
+    var d = today;
     var n = 0;
-    while (habitDone(habitId, d)) {
-      n++;
+    for (var i = 0; i < 4000; i++) {
+      final scheduled = h == null || h.scheduledOn(d);
+      if (scheduled) {
+        if (habitDone(habitId, d)) {
+          n++;
+        } else if (!sameDay(d, today)) {
+          break;
+        }
+      }
       d = d.subtract(const Duration(days: 1));
     }
     return n;
@@ -219,7 +233,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> addTask(String title, String priority, DateTime? due, [int? dueMinutes, String voiceMode = 'tts', String? voiceFile]) =>
       _run(() => svc.addTask(title: title, priority: priority, due: due, dueMinutes: dueMinutes, voiceMode: voiceMode, voiceFile: voiceFile));
-  Future<void> addHabit(String title) => _run(() => svc.addHabit(title));
+  Future<void> addHabit(String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
+      _run(() => svc.addHabit(title, description: description, repeatDays: repeatDays, remindTime: remindTime));
   Future<void> addCountdown(String title, DateTime date, String note, bool yearly) =>
       _run(() => svc.addCountdown(title: title, date: date, note: note, repeatYearly: yearly));
 
@@ -242,7 +257,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> updateTask(String id, String title, String priority, DateTime? due, [int? dueMinutes, String voiceMode = 'tts', String? voiceFile]) =>
       _run(() => svc.updateTask(id, title: title, priority: priority, due: due, dueMinutes: dueMinutes, voiceMode: voiceMode, voiceFile: voiceFile));
-  Future<void> updateHabit(String id, String title) => _run(() => svc.updateHabit(id, title));
+  Future<void> updateHabit(String id, String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
+      _run(() => svc.updateHabit(id, title, description: description, repeatDays: repeatDays, remindTime: remindTime));
   Future<void> updateCountdown(String id, String title, DateTime date, String note, bool yearly) =>
       _run(() => svc.updateCountdown(id, title: title, date: date, note: note, repeatYearly: yearly));
 

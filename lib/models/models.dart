@@ -83,9 +83,33 @@ class TaskItem {
 }
 
 class Habit {
-  final String id, title;
-  Habit({required this.id, required this.title});
-  factory Habit.fromMap(Map<String, dynamic> m) => Habit(id: m['id'], title: m['title']);
+  final String id, title, description;
+  final List<int> days; // 1 = Monday ... 7 = Sunday
+  final int? remindTime; // minutes after midnight, null = no reminder
+  Habit({required this.id, required this.title, this.description = '', this.days = const [1, 2, 3, 4, 5, 6, 7], this.remindTime});
+
+  factory Habit.fromMap(Map<String, dynamic> m) {
+    final raw = (m['repeat_days'] as String?) ?? '1,2,3,4,5,6,7';
+    var days = raw.split(',').map((e) => int.tryParse(e.trim())).whereType<int>().where((d) => d >= 1 && d <= 7).toList()..sort();
+    if (days.isEmpty) days = [1, 2, 3, 4, 5, 6, 7];
+    return Habit(
+      id: m['id'],
+      title: m['title'],
+      description: (m['description'] as String?) ?? '',
+      days: days,
+      remindTime: (m['remind_time'] as num?)?.toInt(),
+    );
+  }
+
+  bool scheduledOn(DateTime d) => days.contains(d.weekday);
+
+  String get repeatLabel {
+    if (days.length == 7) return 'Daily';
+    if (days.length == 5 && !days.contains(6) && !days.contains(7)) return 'Mon\u2013Fri';
+    if (days.length == 2 && days.contains(6) && days.contains(7)) return 'Weekends';
+    const n = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return days.map((d) => n[d - 1]).join(', ');
+  }
 }
 
 class Countdown {

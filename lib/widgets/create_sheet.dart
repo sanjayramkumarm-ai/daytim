@@ -45,6 +45,9 @@ class _CreateSheetState extends State<_CreateSheet> {
   String _voiceMode = 'tts';
   String? _voiceFile;
   String? _origVoice;
+  Set<int> _habitDays = {1, 2, 3, 4, 5, 6, 7};
+  bool _habitCustom = false;
+  TimeOfDay? _habitTime;
   bool _recording = false;
   String _repeat = 'none';
   int? _remind = Prefs.i.defaultRemind;
@@ -92,6 +95,9 @@ class _CreateSheetState extends State<_CreateSheet> {
     } else if (e is Habit) {
       _tab = 2;
       _title.text = e.title;
+      _notes.text = e.description;
+      _habitDays = e.days.toSet();
+      if (e.remindTime != null) _habitTime = TimeOfDay(hour: e.remindTime! ~/ 60, minute: e.remindTime! % 60);
     } else if (e is Countdown) {
       _tab = 3;
       _title.text = e.title;
@@ -179,6 +185,65 @@ class _CreateSheetState extends State<_CreateSheet> {
     ];
   }
 
+  Future<void> _pickHabitTime() async {
+    final t = await showTimePicker(context: context, initialTime: _habitTime ?? const TimeOfDay(hour: 10, minute: 0));
+    if (t != null) setState(() => _habitTime = t);
+  }
+
+  List<Widget> _habitSection() {
+    final p = Palette.of(context);
+    const names = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final all = _habitDays.length == 7;
+    final weekdays = _habitDays.length == 5 && !_habitDays.contains(6) && !_habitDays.contains(7);
+    final preset = _habitCustom ? 'custom' : (all ? 'daily' : (weekdays ? 'weekdays' : 'custom'));
+    return [
+      const SizedBox(height: 12),
+      TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Description (optional)', hintText: 'e.g. Drink one glass of water')),
+      _label('Repeat'),
+      _chips<String>([MapEntry('Daily', 'daily'), MapEntry('Mon\u2013Fri', 'weekdays'), MapEntry('Custom days', 'custom')], preset, (v) {
+        if (v == 'daily') {
+          _habitCustom = false;
+          _habitDays = {1, 2, 3, 4, 5, 6, 7};
+        } else if (v == 'weekdays') {
+          _habitCustom = false;
+          _habitDays = {1, 2, 3, 4, 5};
+        } else {
+          _habitCustom = true;
+        }
+      }),
+      const SizedBox(height: 12),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        for (var d = 1; d <= 7; d++)
+          GestureDetector(
+            onTap: () => setState(() {
+              _habitCustom = true;
+              if (_habitDays.contains(d)) {
+                if (_habitDays.length > 1) _habitDays.remove(d);
+              } else {
+                _habitDays.add(d);
+              }
+            }),
+            child: Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: _habitDays.contains(d) ? DT.accent : null,
+                border: Border.all(color: _habitDays.contains(d) ? DT.accent : p.border),
+              ),
+              child: Text(names[d - 1], style: TextStyle(fontWeight: FontWeight.w700, color: _habitDays.contains(d) ? Colors.white : p.muted)),
+            ),
+          ),
+      ]),
+      _label('Reminder time'),
+      _field('Time', _habitTime == null ? 'No reminder' : _habitTime!.format(context), _pickHabitTime),
+      if (_habitTime != null)
+        Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => setState(() => _habitTime = null), child: const Text('Remove reminder'))),
+      Text('DAYTIM reminds you on every scheduled day. Tick the habit each day to build your streak.', style: TextStyle(color: p.muted, fontSize: 12)),
+    ];
+  }
+
   Future<void> _pickDate() async {
     final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
     if (d != null) setState(() => _date = d);
@@ -237,9 +302,9 @@ class _CreateSheetState extends State<_CreateSheet> {
       case 2:
         {
           if (ed is Habit) {
-            await s.updateHabit(ed.id, title);
+            await s.updateHabit(ed.id, title, description: notes, repeatDays: (_habitDays.toList()..sort()).join(','), remindTime: _habitTime == null ? null : _habitTime!.hour * 60 + _habitTime!.minute);
           } else {
-            await s.addHabit(title);
+            await s.addHabit(title, description: notes, repeatDays: (_habitDays.toList()..sort()).join(','), remindTime: _habitTime == null ? null : _habitTime!.hour * 60 + _habitTime!.minute);
           }
           break;
         }
@@ -363,6 +428,7 @@ class _CreateSheetState extends State<_CreateSheet> {
           ],
           if (_tab == 3)
             SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Repeat every year'), value: _yearly, activeColor: DT.accent, onChanged: (v) => setState(() => _yearly = v)),
+          if (_tab == 2) ..._habitSection(),
           if (_tab == 0 || _tab == 3) ...[
             const SizedBox(height: 12),
             TextField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes')),
