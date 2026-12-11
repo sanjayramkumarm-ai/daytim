@@ -188,7 +188,7 @@ class _InsightsBody extends StatelessWidget {
       _tile(context, '${s.tasks.length}', 'Tasks', '${d.completed} done'),
       _tile(context, '${s.events.length}', 'Events'),
       _tile(context, '${s.habits.length}', 'Habits', '${s.habits.where((h) => h.paused).length} paused'),
-    ]));
+    ])));
   }
 
   // 2 ─ productivity
