@@ -28,3 +28,8 @@ alter table public.habits
   add column if not exists paused boolean default false,
   add column if not exists voice_mode text default 'none',
   add column if not exists voice_file text;
+
+alter table public.habits
+  add column if not exists paused boolean default false,
+  add column if not exists voice_mode text default 'none',
+  add column if not exists voice_file text;

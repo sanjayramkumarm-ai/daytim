@@ -10,8 +10,8 @@ import '../widgets/common.dart';
 import '../widgets/create_sheet.dart';
 import 'habit_detail_screen.dart';
 
-class HabitsScreen extends StatelessWidget {
-  const HabitsScreen({super.key});
+class _HabitsBody extends StatelessWidget {
+  const _HabitsBody();
 
   String _time(int m) => Prefs.i.timeFmt.format(DateTime(2000, 1, 1, m ~/ 60, m % 60));
 
@@ -193,5 +193,15 @@ class HabitsScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+class HabitsScreen extends StatelessWidget {
+  const HabitsScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final h = c.maxHeight.isFinite ? c.maxHeight : MediaQuery.of(context).size.height * 0.8;
+      return SizedBox(height: h, width: double.infinity, child: const _HabitsBody());
+    });
   }
 }
