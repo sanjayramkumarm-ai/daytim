@@ -73,3 +73,9 @@ Open Profile and tap Settings:
 - Tap a habit for details: reminder, repeat days, voice reminder, streaks, 5-week completion history
 - Edit, pause (stops reminders, keeps history) and delete
 - Voice reminder: DayTim speaks or your own recording; answering the call ticks the habit
+
+## Insights (v11)
+- Overview, productivity graphs (daily and weekly), habit and task analytics
+- Time analytics (when events are scheduled), streaks, activity heatmap
+- DAYTIM suggestions generated from real recorded data only
+- Monthly report (this month vs same days last month) and achievements

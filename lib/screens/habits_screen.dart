@@ -108,12 +108,12 @@ class _HabitsBody extends StatelessWidget {
     final rate = sched30 == 0 ? 0 : (done30 * 100 / sched30).round();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 130),
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 130),
       children: [
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('My Habits', style: serif(context, size: 36)),
+              Text('My Habits', style: serif(context, size: 32)),
               Text('Build better routines, one day at a time.', style: TextStyle(color: p.muted)),
             ]),
           ),
