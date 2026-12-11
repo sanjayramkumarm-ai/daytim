@@ -84,3 +84,12 @@ Open Profile and tap Settings:
 - Greeting, progress ring for today's habits and tasks, streak and level strip
 - One timeline for today's events, tasks and habits (tap a habit to tick it)
 - Overdue banner, quick mood check-in and next countdown
+
+## Today page (v12)
+- Greeting, progress ring for today's habits and tasks, streak and level strip
+- One timeline for today's events, tasks and habits (tap a habit to tick it)
+- Overdue banner, quick mood check-in and next countdown
+
+## App logo (v13)
+- Custom launcher icon generated from assets/icon/logo.png with flutter_launcher_icons
+- To change it: replace the image, then run `dart run flutter_launcher_icons`

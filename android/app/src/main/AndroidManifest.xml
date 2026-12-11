@@ -15,7 +15,7 @@
         </intent>
     </queries>
     <application
-        android:label="daytim"
+        android:label="DayTim"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity android:showWhenLocked="true" android:turnScreenOn="true"
