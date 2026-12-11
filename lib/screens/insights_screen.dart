@@ -138,7 +138,7 @@ class _InsightsBody extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
-        child: Column(children: [
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(big, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(label, textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
@@ -184,7 +184,7 @@ class _InsightsBody extends StatelessWidget {
 
   // 1 ─ overview
   Widget _overview(BuildContext context, AppState s, _Data d) {
-    return _card(context, 'Overview', 'Everything you have in DayTim', Row(children: [
+    return _card(context, 'Overview', 'Everything you have in DayTim', IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _tile(context, '${s.tasks.length}', 'Tasks', '${d.completed} done'),
       _tile(context, '${s.events.length}', 'Events'),
       _tile(context, '${s.habits.length}', 'Habits', '${s.habits.where((h) => h.paused).length} paused'),
@@ -387,6 +387,8 @@ class _InsightsBody extends StatelessWidget {
       'Check-ins and events per day, last $weeks weeks',
       LayoutBuilder(builder: (context, c) {
         final gap = 3.0;
+        var activeDays = 0;
+        final cols = <Widget>[];
         final cell = ((c.maxWidth - gap * (weeks - 1)) / weeks).floorToDouble().clamp(8.0, 20.0);
         for (var w = 0; w < weeks; w++) {
           final cells = <Widget>[];
