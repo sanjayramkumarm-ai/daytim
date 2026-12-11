@@ -79,3 +79,8 @@ Open Profile and tap Settings:
 - Time analytics (when events are scheduled), streaks, activity heatmap
 - DAYTIM suggestions generated from real recorded data only
 - Monthly report (this month vs same days last month) and achievements
+
+## Today page (v12)
+- Greeting, progress ring for today's habits and tasks, streak and level strip
+- One timeline for today's events, tasks and habits (tap a habit to tick it)
+- Overdue banner, quick mood check-in and next countdown
