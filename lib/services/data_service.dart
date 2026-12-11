@@ -87,6 +87,8 @@ class DataService {
   Future<void> updateTask(String id, {required String title, required String priority, DateTime? due, int? dueMinutes, String voiceMode = 'tts', String? voiceFile}) =>
       _db.from('tasks').update({'title': title, 'priority': priority, 'due': due == null ? null : dayKey(due), 'due_minutes': due == null ? null : dueMinutes, 'voice_mode': voiceMode, 'voice_file': voiceFile}).eq('id', id);
 
+  Future<void> patchHabit(String id, Map<String, dynamic> data) => _db.from('habits').update(data).eq('id', id);
+
   Future<void> updateHabit(String id, String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
       _db.from('habits').update({'title': title, 'description': description, 'repeat_days': repeatDays, 'remind_time': remindTime}).eq('id', id);
 

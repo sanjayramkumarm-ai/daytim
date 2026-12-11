@@ -149,7 +149,7 @@ class AppState extends ChangeNotifier {
 
   int get openTasks => tasks.where((t) => !t.done).length;
   bool habitDone(String id, DateTime d) => _logs[id]?.contains(dayKey(d)) ?? false;
-  List<Habit> get habitsDueToday => habits.where((h) => h.scheduledOn(DateTime.now())).toList();
+  List<Habit> get habitsDueToday => habits.where((h) => !h.paused && h.scheduledOn(DateTime.now())).toList();
   int get habitsDoneToday => habitsDueToday.where((h) => habitDone(h.id, DateTime.now())).length;
   int get habitsToGo => habitsDueToday.length - habitsDoneToday;
 
@@ -257,6 +257,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> updateTask(String id, String title, String priority, DateTime? due, [int? dueMinutes, String voiceMode = 'tts', String? voiceFile]) =>
       _run(() => svc.updateTask(id, title: title, priority: priority, due: due, dueMinutes: dueMinutes, voiceMode: voiceMode, voiceFile: voiceFile));
+  Future<void> patchHabit(String id, Map<String, dynamic> data) => _run(() => svc.patchHabit(id, data));
+
   Future<void> updateHabit(String id, String title, {String description = '', String repeatDays = '1,2,3,4,5,6,7', int? remindTime}) =>
       _run(() => svc.updateHabit(id, title, description: description, repeatDays: repeatDays, remindTime: remindTime));
   Future<void> updateCountdown(String id, String title, DateTime date, String note, bool yearly) =>

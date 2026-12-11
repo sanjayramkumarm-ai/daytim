@@ -86,7 +86,19 @@ class Habit {
   final String id, title, description;
   final List<int> days; // 1 = Monday ... 7 = Sunday
   final int? remindTime; // minutes after midnight, null = no reminder
-  Habit({required this.id, required this.title, this.description = '', this.days = const [1, 2, 3, 4, 5, 6, 7], this.remindTime});
+  final bool paused;
+  final String voiceMode; // none | tts | rec
+  final String? voiceFile;
+  Habit({
+    required this.id,
+    required this.title,
+    this.description = '',
+    this.days = const [1, 2, 3, 4, 5, 6, 7],
+    this.remindTime,
+    this.paused = false,
+    this.voiceMode = 'none',
+    this.voiceFile,
+  });
 
   factory Habit.fromMap(Map<String, dynamic> m) {
     final raw = (m['repeat_days'] as String?) ?? '1,2,3,4,5,6,7';
@@ -98,6 +110,9 @@ class Habit {
       description: (m['description'] as String?) ?? '',
       days: days,
       remindTime: (m['remind_time'] as num?)?.toInt(),
+      paused: (m['paused'] as bool?) ?? false,
+      voiceMode: (m['voice_mode'] as String?) ?? 'none',
+      voiceFile: m['voice_file'] as String?,
     );
   }
 

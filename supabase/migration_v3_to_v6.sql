@@ -23,3 +23,8 @@ alter table public.habits
   add column if not exists description text default '',
   add column if not exists repeat_days text default '1,2,3,4,5,6,7',
   add column if not exists remind_time int;
+
+alter table public.habits
+  add column if not exists paused boolean default false,
+  add column if not exists voice_mode text default 'none',
+  add column if not exists voice_file text;

@@ -67,3 +67,9 @@ Open Profile and tap Settings:
 - Add a habit with a name, description, repeat days (daily, Mon-Fri or custom) and a reminder time
 - Each day has its own checkbox; yesterday's tick never completes today's habit
 - Days a habit is not scheduled do not break its streak
+
+## Habits page (v10)
+- Today's date and progress bar, daily habit cards with Completed/Pending badges, streak, total habits and success rate
+- Tap a habit for details: reminder, repeat days, voice reminder, streaks, 5-week completion history
+- Edit, pause (stops reminders, keeps history) and delete
+- Voice reminder: DayTim speaks or your own recording; answering the call ticks the habit

@@ -101,6 +101,7 @@ class NotificationService {
               speech: (m['s'] as String?) ?? 'Reminder: ${m['t']}.',
               taskId: m['tid'] as String?,
               due: (m['due'] as num?)?.toInt(),
+              habitId: m['hid'] as String?,
             ),
           ))
           .whenComplete(() => _showing = false);
@@ -211,6 +212,27 @@ class NotificationService {
     onTaskCompleted?.call();
   }
 
+  /// A habit call was answered and the voice finished: tick today's habit and add a history entry.
+  static Future<void> completeHabit(String habitId, String title) async {
+    final now = DateTime.now();
+    final day = dayKey(now);
+    try {
+      final db = Supabase.instance.client;
+      final have = await db.from('habit_logs').select('habit_id').eq('habit_id', habitId).eq('day', day);
+      if (have.isEmpty) await db.from('habit_logs').insert({'habit_id': habitId, 'day': day});
+    } catch (e) {
+      debugPrint('Habit check-in failed: $e');
+    }
+    await Inbox.i.add(InboxItem(
+      key: 'habit-done:$habitId@${now.millisecondsSinceEpoch}',
+      kind: 'habit',
+      title: 'Completed: $title',
+      body: 'Habit ticked after your DAYTIM call',
+      when: now,
+    ));
+    onTaskCompleted?.call();
+  }
+
   static Future<void> flushPendingDone() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -244,7 +266,7 @@ class NotificationService {
   }
 
   static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode,
-      {bool call = false, String voice = 'tts', String? file, String? speech, String? taskId, int? due, int attempt = 0}) {
+      {bool call = false, String voice = 'tts', String? file, String? speech, String? taskId, int? due, int attempt = 0, String? habitId}) {
     return _plugin.zonedSchedule(
       id,
       call ? 'DAYTIM is calling' : title,
@@ -253,7 +275,7 @@ class NotificationService {
       call ? _callDetails : _details,
       androidScheduleMode: mode,
       payload: call
-          ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech, 'tid': taskId, 'due': due, 'a': attempt})
+          ? jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech, 'tid': taskId, 'due': due, 'a': attempt, 'hid': habitId})
           : null,
     );
   }
@@ -310,12 +332,12 @@ class NotificationService {
       } catch (_) {}
 
       Future<void> sched(String key, String kind, String title, String body, DateTime when,
-          {String style = 'both', String voice = 'tts', String? file, String? speech}) async {
+          {String style = 'both', String voice = 'tts', String? file, String? speech, String? habitId}) async {
         if (!when.isAfter(now) || id >= maxAlarms) return;
         planned.add(InboxItem(key: '$key@${when.millisecondsSinceEpoch}', kind: kind, title: title, body: body, when: when));
         if (style != 'call') await _at(id++, title, body, when, mode);
         if (style == 'call' || style == 'both') {
-          await _at(id++, title, body, when, mode, call: true, voice: voice, file: file, speech: speech);
+          await _at(id++, title, body, when, mode, call: true, voice: voice, file: file, speech: speech, habitId: habitId);
         }
       }
 
@@ -372,14 +394,18 @@ class NotificationService {
       // A habit already ticked today does not remind again today.
       for (final h in habits) {
         final rt = h.remindTime;
-        if (rt == null) continue;
+        if (rt == null || h.paused) continue;
         for (var i = 0; i <= 14; i++) {
           final d = today.add(Duration(days: i));
           if (!h.scheduledOn(d)) continue;
           if (i == 0 && (habitDone?.call(h.id, d) ?? false)) continue;
           await sched('habit:${h.id}', 'habit', h.title, h.description.isEmpty ? 'Time for your habit' : h.description,
               DateTime(d.year, d.month, d.day, rt ~/ 60, rt % 60),
-              style: 'notify');
+              style: h.voiceMode == 'none' ? 'notify' : 'both',
+              voice: h.voiceMode,
+              file: h.voiceFile,
+              speech: "It's time to ${_lower(h.title)} now!",
+              habitId: h.id);
         }
       }
 

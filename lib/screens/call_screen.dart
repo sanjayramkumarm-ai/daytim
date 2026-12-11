@@ -6,7 +6,7 @@ import '../services/voice_service.dart';
 class CallScreen extends StatefulWidget {
   final int id;
   final String title, body, mode, speech;
-  final String? file, taskId;
+  final String? file, taskId, habitId;
   final int? due;
   const CallScreen({
     super.key,
@@ -17,6 +17,7 @@ class CallScreen extends StatefulWidget {
     this.mode = 'tts',
     this.file,
     this.taskId,
+    this.habitId,
     this.due,
   });
   @override
@@ -54,9 +55,13 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       }
     } catch (_) {}
     if (!mounted || _closing) return; // hung up in the middle: task is not completed
-    if (ok && widget.taskId != null) {
+    if (ok && (widget.taskId != null || widget.habitId != null)) {
       setState(() => _done = true);
-      await NotificationService.completeTask(widget.taskId!, widget.title);
+      if (widget.taskId != null) {
+        await NotificationService.completeTask(widget.taskId!, widget.title);
+      } else {
+        await NotificationService.completeHabit(widget.habitId!, widget.title);
+      }
       await Future.delayed(const Duration(milliseconds: 1400));
     } else {
       await Future.delayed(const Duration(milliseconds: 700));
@@ -101,7 +106,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
           child: Padding(
             padding: const EdgeInsets.fromLTRB(28, 40, 28, 28),
             child: Column(children: [
-              Text(_done ? 'Task completed' : (_answered ? 'On call' : 'Incoming call'), style: const TextStyle(color: Colors.white54, fontSize: 16)),
+              Text(_done ? 'Completed' : (_answered ? 'On call' : 'Incoming call'), style: const TextStyle(color: Colors.white54, fontSize: 16)),
               const SizedBox(height: 10),
               const Text('DAYTIM', style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 2)),
               const SizedBox(height: 28),
@@ -115,7 +120,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                 ),
               ),
               const SizedBox(height: 28),
-              const Text('Task', style: TextStyle(color: Colors.white54, fontSize: 14)),
+              Text(widget.habitId != null ? 'Habit' : 'Task', style: const TextStyle(color: Colors.white54, fontSize: 14)),
               const SizedBox(height: 4),
               Text(widget.title, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
               if (_answered && !_done) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Speaking...', style: TextStyle(color: Colors.white70, fontSize: 18))),
