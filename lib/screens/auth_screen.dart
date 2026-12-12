@@ -44,12 +44,7 @@ class _AuthScreenState extends State<AuthScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 56, height: 56,
-                decoration: BoxDecoration(color: DT.accent, borderRadius: BorderRadius.circular(18)),
-                alignment: Alignment.center,
-                child: const Text('D', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800)),
-              ),
+              ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/icon/logo_square.png', width: 84, height: 84, fit: BoxFit.cover)),
               const SizedBox(height: 20),
               Text('DayTim', style: serif(context, size: 38)),
               const SizedBox(height: 6),
