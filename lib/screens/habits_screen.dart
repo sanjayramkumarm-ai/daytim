@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -37,7 +38,9 @@ class _HabitsBody extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => s.toggleHabit(h),
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeInOut,
               width: 32,
               height: 32,
               decoration: BoxDecoration(
@@ -45,7 +48,14 @@ class _HabitsBody extends StatelessWidget {
                 border: Border.all(color: done ? DT.accent : p.muted, width: 2),
                 borderRadius: BorderRadius.circular(9),
               ),
-              child: done ? const Icon(Icons.check, size: 20, color: Colors.white) : null,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutBack,
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: done
+                    ? const Icon(Icons.check, key: ValueKey('on'), size: 20, color: Colors.white)
+                    : const SizedBox(key: ValueKey('off')),
+              ),
             ),
           )
         else
@@ -152,7 +162,7 @@ class _HabitsBody extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Column(children: [
-                const Icon(Icons.local_fire_department_outlined, size: 44, color: DT.accent),
+                const Floating(child: Icon(Icons.local_fire_department_outlined, size: 44, color: DT.accent)),
                 const SizedBox(height: 8),
                 const Text('No habits yet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18)),
                 const SizedBox(height: 4),

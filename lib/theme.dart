@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -20,6 +21,7 @@ class Palette {
 ThemeData buildTheme(bool dark) {
   final p = dark ? Palette.dark : Palette.light;
   final base = ThemeData(
+      pageTransitionsTheme: dtPageTransitions,
     brightness: dark ? Brightness.dark : Brightness.light,
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(seedColor: DT.accent, brightness: dark ? Brightness.dark : Brightness.light, primary: DT.accent),

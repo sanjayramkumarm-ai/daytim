@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -85,7 +86,12 @@ class _TodayBody extends StatelessWidget {
           width: 104,
           height: 104,
           child: Stack(alignment: Alignment.center, children: [
-            CustomPaint(size: const Size(104, 104), painter: _Ring(v)),
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: v),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutCubic,
+              builder: (context, val, _) => CustomPaint(size: const Size(104, 104), painter: _Ring(val)),
+            ),
             Text('${(v * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
           ]),
         ),
@@ -199,7 +205,12 @@ class _TodayBody extends StatelessWidget {
                     ]),
                   ),
                   if (e.onTap != null)
-                    Icon(e.done ? Icons.check_circle : Icons.radio_button_unchecked, color: e.done ? Colors.green : p.muted)
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutBack,
+                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                      child: Icon(e.done ? Icons.check_circle : Icons.radio_button_unchecked, key: ValueKey(e.done), color: e.done ? Colors.green : p.muted),
+                    )
                   else if (e.done)
                     const Icon(Icons.check_circle, color: Colors.green),
                 ]),
