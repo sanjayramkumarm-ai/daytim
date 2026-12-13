@@ -147,7 +147,8 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-// ───────────────────────── account ─────────────────────────class AccountPage extends StatefulWidget {
+// ---------- account ----------
+class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
   @override
   State<AccountPage> createState() => _AccountPageState();

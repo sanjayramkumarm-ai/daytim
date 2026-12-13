@@ -103,7 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final s = context.watch<AppState>();
     final p = Palette.of(context);
     final st = Progress.stats(s);
-    final name = (s.name ?? '').toString().trim();
+    final name = s.name.toString().trim();
     final initial = name.isNotEmpty ? name[0].toUpperCase() : (s.email.isEmpty ? 'D' : s.email[0].toUpperCase());
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
