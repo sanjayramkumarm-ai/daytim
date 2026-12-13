@@ -71,44 +71,83 @@ void _textDialog(BuildContext c, String title, String text) => showDialog(
     );
 
 // ───────────────────────── main list ─────────────────────────
+Widget _settingsRow(BuildContext context, IconData icon, String title, String sub, Widget page, {bool last = false}) {
+  final p = Palette.of(context);
+  return Column(children: [
+    InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: DT.accent.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+            child: Icon(icon, color: DT.accent),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 2),
+              Text(sub, style: TextStyle(color: p.muted, fontSize: 13)),
+            ]),
+          ),
+          Icon(Icons.chevron_right, color: p.muted),
+        ]),
+      ),
+    ),
+    if (!last) Divider(height: 1, indent: 72, color: p.border),
+  ]);
+}
+
+Widget _settingsGroup(BuildContext context, String title, List<Widget> rows) {
+  final p = Palette.of(context);
+  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Padding(
+      padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+      child: Text(title.toUpperCase(), style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+    ),
+    Container(
+      decoration: BoxDecoration(color: p.card, border: Border.all(color: p.border), borderRadius: BorderRadius.circular(20)),
+      child: Column(children: rows),
+    ),
+  ]);
+}
+
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    Widget item(IconData icon, String title, String sub, Widget page) => ListTile(
-          contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          leading: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(color: DT.accent.withOpacity(.15), borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: DT.accent),
-          ),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-          subtitle: Text(sub, style: TextStyle(color: p.muted)),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
-        );
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        item(Icons.person_outline, 'Account & Profile', 'Name, email, profile photo, password', const AccountPage()),
-        item(Icons.palette_outlined, 'Appearance', 'Light mode, dark mode, system theme', const AppearancePage()),
-        item(Icons.notifications_none, 'Notifications & Reminders', 'Alerts, snooze, defaults, sound, vibration', const NotificationsPage()),
-        item(Icons.calendar_month_outlined, 'Calendar Preferences', 'Date format, time format', const CalendarPrefsPage()),
-        item(Icons.storage_outlined, 'Data & Backup', 'Export data, import data, delete data', const DataPage()),
-        item(Icons.lock_outline, 'Privacy & Security', 'App lock, biometric lock, privacy', const PrivacyPage()),
-        item(Icons.language, 'Language & Region', 'App language, time zone', const LanguagePage()),
-        item(Icons.help_outline, 'Help & Support', 'FAQs, contact support, report a problem', const HelpPage()),
-        item(Icons.info_outline, 'About DayTim', 'Version, terms, privacy policy, licenses', const AboutPage()),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 32), children: [
+        _settingsGroup(context, 'General', [
+          _settingsRow(context, Icons.person_outline, 'Account & Profile', 'Name, email, photo, password', const AccountPage()),
+          _settingsRow(context, Icons.palette_outlined, 'Appearance', 'Light, dark or system theme', const AppearancePage()),
+          _settingsRow(context, Icons.notifications_none, 'Notifications & Reminders', 'Alerts, snooze, defaults, tests', const NotificationsPage()),
+          _settingsRow(context, Icons.calendar_month_outlined, 'Calendar Preferences', 'Date and time format', const CalendarPrefsPage()),
+          _settingsRow(context, Icons.language, 'Language & Region', 'App language, time zone', const LanguagePage(), last: true),
+        ]),
+        _settingsGroup(context, 'Data & security', [
+          _settingsRow(context, Icons.storage_outlined, 'Data & Backup', 'Export, import, delete data', const DataPage()),
+          _settingsRow(context, Icons.lock_outline, 'Privacy & Security', 'App lock, how your data is stored', const PrivacyPage(), last: true),
+        ]),
+        _settingsGroup(context, 'Support', [
+          _settingsRow(context, Icons.help_outline, 'Help & Support', 'FAQs, contact, report a problem', const HelpPage()),
+          _settingsRow(context, Icons.info_outline, 'About DayTim', 'Version, terms, privacy policy', const AboutPage(), last: true),
+        ]),
+        const SizedBox(height: 22),
+        Center(child: Text('DayTim  \u00b7  v$appVersion', style: TextStyle(color: p.muted, fontSize: 12))),
       ]),
     );
   }
 }
 
-// ───────────────────────── account ─────────────────────────
-class AccountPage extends StatefulWidget {
+// ───────────────────────── account ─────────────────────────class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
   @override
   State<AccountPage> createState() => _AccountPageState();

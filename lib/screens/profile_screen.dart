@@ -1,15 +1,14 @@
-import 'package:daytim/screens/shared_calendars_screen.dart';
-import 'package:daytim/screens/progress_screen.dart';
-import 'package:daytim/screens/settings_screen.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../services/notification_service.dart';
 import '../state/app_state.dart';
+import '../state/progress.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import 'reminder_tools.dart';
+import 'progress_screen.dart';
+import 'settings_screen.dart';
+import 'shared_calendars_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -18,61 +17,162 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  late final TextEditingController _name = TextEditingController(text: context.read<AppState>().name);
-
   Future<void> _pickAvatar() async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 85);
     if (x == null || !mounted) return;
     await context.read<AppState>().uploadAvatar(File(x.path));
   }
 
+  Future<void> _signOut() async {
+    final s = context.read<AppState>();
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('You can sign back in any time with your email and password.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sign out')),
+        ],
+      ),
+    );
+    if (yes == true) await s.signOut();
+  }
+
+  Widget _stat(BuildContext context, String big, String label) {
+    final p = Palette.of(context);
+    return Expanded(
+      child: Column(children: [
+        Text(big, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(label, style: TextStyle(color: p.muted, fontSize: 12)),
+      ]),
+    );
+  }
+
+  Widget _row(BuildContext context, IconData icon, String title, String sub, Widget page, {bool last = false}) {
+    final p = Palette.of(context);
+    return Column(children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: DT.accent.withOpacity(.12), borderRadius: BorderRadius.circular(14)),
+              child: Icon(icon, color: DT.accent),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(color: p.muted, fontSize: 13)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: p.muted),
+          ]),
+        ),
+      ),
+      if (!last) Divider(height: 1, indent: 72, color: p.border),
+    ]);
+  }
+
+  Widget _group(BuildContext context, List<Widget> children) {
+    final p = Palette.of(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(color: p.card, border: Border.all(color: p.border), borderRadius: BorderRadius.circular(20)),
+      child: Column(children: children),
+    );
+  }
+
+  Widget _title(BuildContext context, String t) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+      child: Text(t.toUpperCase(), style: TextStyle(color: p.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final p = Palette.of(context);
+    final st = Progress.stats(s);
+    final name = (s.name ?? '').toString().trim();
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : (s.email.isEmpty ? 'D' : s.email[0].toUpperCase());
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const PageHeader('Profile', 'Your DayTim space'),
-      DTCard(
+      Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+        decoration: BoxDecoration(color: p.card, border: Border.all(color: p.border), borderRadius: BorderRadius.circular(24)),
         child: Column(children: [
           GestureDetector(
             onTap: _pickAvatar,
             child: Stack(alignment: Alignment.bottomRight, children: [
               CircleAvatar(
-                radius: 48,
+                radius: 46,
                 backgroundColor: DT.accent,
                 backgroundImage: s.avatarUrl == null ? null : NetworkImage(s.avatarUrl!),
-                child: s.avatarUrl == null
-                    ? Text(s.email.isEmpty ? 'D' : s.email[0].toUpperCase(), style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.w800))
-                    : null,
+                child: s.avatarUrl == null ? Text(initial, style: const TextStyle(fontSize: 34, color: Colors.white, fontWeight: FontWeight.w800)) : null,
               ),
-              CircleAvatar(radius: 15, backgroundColor: p.card, child: const Icon(Icons.camera_alt, size: 16, color: DT.accent)),
+              CircleAvatar(
+                radius: 15,
+                backgroundColor: p.card,
+                child: const Icon(Icons.camera_alt, size: 16, color: DT.accent),
+              ),
             ]),
           ),
-          const SizedBox(height: 12),
-          Text(s.email, style: TextStyle(color: p.muted)),
           const SizedBox(height: 14),
-          TextField(controller: _name, decoration: const InputDecoration(labelText: 'Display name')),
-          const SizedBox(height: 12),
-          Align(alignment: Alignment.centerRight, child: PillButton('Save', () => s.saveName(_name.text.trim()))),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(
+              child: Text(name.isEmpty ? 'Add your name' : name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            ),
+            IconButton(
+              tooltip: 'Edit profile',
+              visualDensity: VisualDensity.compact,
+              icon: Icon(Icons.edit_outlined, size: 18, color: p.muted),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountPage())),
+            ),
+          ]),
+          Text(s.email, style: TextStyle(color: p.muted)),
+          const SizedBox(height: 18),
+          Divider(height: 1, color: p.border),
+          const SizedBox(height: 14),
+          Row(children: [
+            _stat(context, '${st.streak}', 'Day streak'),
+            _stat(context, 'Lv ${st.level}', '${st.xp} XP'),
+            _stat(context, '${s.habits.length}', 'Habits'),
+          ]),
         ]),
       ),
-      DTCard(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Column(children: [
-          SwitchListTile(title: const Text('Dark theme'), value: s.dark, activeThumbColor: DT.accent, onChanged: s.setDark),
-          SwitchListTile(title: const Text('Reminders'), value: s.reminders, activeThumbColor: DT.accent, onChanged: s.setReminders),
-        ]),
+      _title(context, 'Activity'),
+      _group(context, [
+        _row(context, Icons.emoji_events_outlined, 'Progress', 'Streak, XP, badges, mood, weekly report', const ProgressScreen()),
+        _row(context, Icons.groups_outlined, 'Shared calendars', 'Share with family and friends', const SharedCalendarsScreen(), last: true),
+      ]),
+      _title(context, 'Preferences'),
+      _group(context, [
+        _row(context, Icons.settings_outlined, 'Settings', 'Appearance, reminders, backup, privacy', const SettingsScreen(), last: true),
+      ]),
+      const SizedBox(height: 4),
+      SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: OutlinedButton.icon(
+          onPressed: _signOut,
+          icon: const Icon(Icons.logout),
+          label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: BorderSide(color: Colors.redAccent.withOpacity(.5)), shape: const StadiumBorder()),
+        ),
       ),
-      const ReminderTools(),
-      DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProgressScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.emoji_events_outlined, color: DT.accent), title: Text('Progress'), subtitle: Text('Streak, XP, badges, mood, heatmap, weekly report'), trailing: Icon(Icons.chevron_right))),
-      DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SharedCalendarsScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.groups_outlined, color: DT.accent), title: Text('Shared calendars'), subtitle: Text('Share with family and friends, invitations'), trailing: Icon(Icons.chevron_right))),
-      DTCard(onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: const ListTile(leading: Icon(Icons.settings_outlined, color: DT.accent), title: Text('Settings'), subtitle: Text('Account, appearance, reminders, backup, privacy'), trailing: Icon(Icons.chevron_right))),
-      OutlinedButton.icon(
-        onPressed: s.signOut,
-        icon: const Icon(Icons.logout),
-        label: const Text('Sign out'),
-        style: OutlinedButton.styleFrom(foregroundColor: DT.accent, side: const BorderSide(color: DT.accent), shape: const StadiumBorder(), padding: const EdgeInsets.symmetric(vertical: 14)),
-      ),
+      const SizedBox(height: 20),
     ]);
   }
 }
