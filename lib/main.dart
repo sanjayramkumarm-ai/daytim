@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion5.dart';
 
 import 'package:daytim/widgets/app_lock.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey);
   await NotificationService.init();
+  await MotionPrefs.i.load();
+  MotionPrefs.i.startWatching();
   runApp(ChangeNotifierProvider(create: (_) => AppState()..init(), child: const DayTimApp()));
 }
 
