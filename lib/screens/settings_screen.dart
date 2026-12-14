@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion5.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -128,6 +129,7 @@ class SettingsScreen extends StatelessWidget {
         _settingsGroup(context, 'General', [
           _settingsRow(context, Icons.person_outline, 'Account & Profile', 'Name, email, photo, password', const AccountPage()),
           _settingsRow(context, Icons.palette_outlined, 'Appearance', 'Light, dark or system theme', const AppearancePage()),
+          _settingsRow(context, Icons.auto_awesome_outlined, 'Motion', 'Speed, intensity, transition style', const MotionSettingsPage()),
           _settingsRow(context, Icons.notifications_none, 'Notifications & Reminders', 'Alerts, snooze, defaults, tests', const NotificationsPage()),
           _settingsRow(context, Icons.calendar_month_outlined, 'Calendar Preferences', 'Date and time format', const CalendarPrefsPage()),
           _settingsRow(context, Icons.language, 'Language & Region', 'App language, time zone', const LanguagePage(), last: true),

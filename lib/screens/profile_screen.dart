@@ -1,4 +1,3 @@
-import 'package:daytim/widgets/motion5.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -168,7 +167,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ]),
       _title(context, 'Preferences'),
       _group(context, [
-        _row(context, Icons.auto_awesome_outlined, 'Motion', 'Speed, intensity, transition style', const MotionSettingsPage()),
         _row(context, Icons.settings_outlined, 'Settings', 'Appearance, reminders, backup, privacy', const SettingsScreen(), last: true),
       ]),
       const SizedBox(height: 4),
