@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion6.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -34,6 +35,8 @@ class CountdownsScreen extends StatelessWidget {
               const SizedBox(width: 8),
               if (!c.passed && c.daysLeft > 0) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('days left', style: TextStyle(color: p.muted))),
               if (c.repeatYearly) Padding(padding: const EdgeInsets.only(bottom: 8, left: 8), child: Icon(Icons.repeat, size: 16, color: p.muted)),
+              const Spacer(),
+              GlowRing(value: c.passed ? 1.0 : (1 - (c.daysLeft.clamp(0, 365) / 365)), size: 52),
             ]),
             const SizedBox(height: 8),
             ClipRRect(

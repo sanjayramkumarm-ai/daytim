@@ -18,6 +18,13 @@ class DTZoomTransitions extends PageTransitionsBuilder {
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
     if (motionReduced(context)) return child;
     final m = MotionPrefs.i;
+    if (route.fullscreenDialog) {
+      final c = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+      return SlideTransition(
+        position: Tween<Offset>(begin: Offset(0, 0.06 * m.amount), end: Offset.zero).animate(c),
+        child: FadeTransition(opacity: c, child: child),
+      );
+    }
     final curved = CurvedAnimation(parent: animation, curve: Curves.easeInOut, reverseCurve: Curves.easeInOut);
     final back = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOut);
     final amt = m.amount;

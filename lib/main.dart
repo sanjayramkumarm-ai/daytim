@@ -32,6 +32,8 @@ class DayTimApp extends StatelessWidget {
       theme: buildTheme(false),
       darkTheme: buildTheme(true),
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      themeAnimationDuration: MotionPrefs.i.scale(400),
+      themeAnimationCurve: Curves.easeInOut,
       home: StreamBuilder<AuthState>(
         stream: Supabase.instance.client.auth.onAuthStateChange,
         builder: (context, _) {
