@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion3.dart';
 import 'package:daytim/services/voice_service.dart';
 import 'package:daytim/state/prefs.dart';
 import 'dart:io';
@@ -318,7 +319,10 @@ class _CreateSheetState extends State<_CreateSheet> {
           break;
         }
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) {
+      showToast(context, _editing ? 'Changes saved' : '${_tabs[_tab]} added');
+      Navigator.pop(context);
+    }
   }
 
   Widget _chips<T>(List<MapEntry<String, T>> items, T value, void Function(T) onPick) {
@@ -347,7 +351,7 @@ class _CreateSheetState extends State<_CreateSheet> {
     return Padding(
       padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(context).viewInsets.bottom + 24),
       child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: AnimatedSize(duration: const Duration(milliseconds: 250), curve: Curves.easeInOut, alignment: Alignment.topCenter, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text(_editing ? 'Edit $noun' : 'Create something', style: serif(context, size: 26)),
             IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
@@ -447,7 +451,7 @@ class _CreateSheetState extends State<_CreateSheet> {
               ),
             ),
           ]),
-        ]),
+        ])),
       ),
     );
   }

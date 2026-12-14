@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion3.dart';
 import 'package:daytim/widgets/day_event_dialog.dart';
 import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
@@ -52,7 +53,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final isSel = sameDay(d, selected);
               return GestureDetector(
                 onTap: () { s.selectDay(d); showDayEventDialog(context, d); },
-                child: Container(
+                child: AnimatedScale(scale: isSel ? 1.08 : 1.0, duration: const Duration(milliseconds: 200), curve: Curves.easeOutBack, child: AnimatedContainer(duration: const Duration(milliseconds: 200), curve: Curves.easeInOut,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     color: isSel ? DT.accent.withValues(alpha: .2) : null,
@@ -63,7 +64,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     const SizedBox(height: 2),
                     Container(width: 5, height: 5, decoration: BoxDecoration(shape: BoxShape.circle, color: s.hasEvents(d) ? DT.accent : Colors.transparent)),
                   ]),
-                ),
+                )),
               );
             },
           ),
@@ -125,6 +126,7 @@ class EventTile extends StatelessWidget {
                   onPressed: () async {
                     if (await confirmDelete(context, 'this event')) {
                       context.read<AppState>().deleteEvent(e.id);
+                      showToast(context, 'Event deleted', icon: Icons.delete_outline);
                     }
                   },
                 ),

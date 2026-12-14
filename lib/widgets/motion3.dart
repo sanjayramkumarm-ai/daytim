@@ -230,7 +230,7 @@ class _FabMenuState extends State<_FabMenu> with SingleTickerProviderStateMixin 
     ('Event', Icons.event_outlined, 0),
     ('Task', Icons.check_circle_outline, 1),
     ('Habit', Icons.local_fire_department_outlined, 2),
-    ('Goal', Icons.flag_outlined, 3),
+    ('Countdown', Icons.timer_outlined, 3),
   ];
   static const _angles = [-60.0, -20.0, 20.0, 60.0];
 
