@@ -15,8 +15,8 @@ class TodayScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final h = c.maxHeight.isFinite ? c.maxHeight : MediaQuery.of(context).size.height * 0.8;
-      return SizedBox(height: h, width: double.infinity, child: const _TodayBody());
+      
+      return const _TodayBody();
     });
   }
 }
@@ -324,7 +324,9 @@ class _TodayBody extends StatelessWidget {
     final st = Progress.stats(s);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(0, 4, 0, 130),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
       children: [
         Text(_greeting(), style: TextStyle(color: p.muted, fontSize: 16)),
         Text(first.isEmpty ? 'Today' : first, style: serif(context, size: 34)),
