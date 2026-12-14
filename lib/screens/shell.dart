@@ -70,7 +70,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: s.loading
-          ? ListView(physics: const NeverScrollableScrollPhysics(), children: const [SizedBox(height: 28), Center(child: HourglassLoader()), SkeletonList()])
+          ? const SkeletonList()
           : RefreshIndicator(
               color: DT.accent,
               onRefresh: () => s.load(silent: true),

@@ -23,6 +23,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await context.read<AppState>().uploadAvatar(File(x.path));
   }
 
+  void _zoomAvatar() {
+    final url = context.read<AppState>().avatarUrl;
+    if (url == null) {
+      _pickAvatar();
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (_) => _AvatarViewer(url: url, onChange: _pickAvatar)));
+  }
+
   Future<void> _signOut() async {
     final s = context.read<AppState>();
     final yes = await showDialog<bool>(
@@ -114,14 +123,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         decoration: BoxDecoration(color: p.card, border: Border.all(color: p.border), borderRadius: BorderRadius.circular(24)),
         child: Column(children: [
           GestureDetector(
-            onTap: _pickAvatar,
+            onTap: _zoomAvatar,
             child: Stack(alignment: Alignment.bottomRight, children: [
-              CircleAvatar(
-                radius: 46,
+              Hero(tag: 'avatar', child: CircleAvatar(radius: 46,
                 backgroundColor: DT.accent,
                 backgroundImage: s.avatarUrl == null ? null : NetworkImage(s.avatarUrl!),
                 child: s.avatarUrl == null ? Text(initial, style: const TextStyle(fontSize: 34, color: Colors.white, fontWeight: FontWeight.w800)) : null,
-              ),
+              )),
               CircleAvatar(
                 radius: 15,
                 backgroundColor: p.card,
@@ -174,5 +182,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       const SizedBox(height: 20),
     ]);
+  }
+}
+
+
+class _AvatarViewer extends StatelessWidget {
+  final String url;
+  final VoidCallback onChange;
+  const _AvatarViewer({required this.url, required this.onChange});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              onChange();
+            },
+            icon: const Icon(Icons.camera_alt, color: DT.accent),
+            label: const Text('Change photo', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.pop(context),
+        child: Center(
+          child: Hero(
+            tag: 'avatar',
+            child: ClipOval(child: Image.network(url, width: 300, height: 300, fit: BoxFit.cover)),
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion4.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/notification_service.dart';
@@ -124,6 +125,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
               const SizedBox(height: 4),
               Text(widget.title, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
               if (_answered && !_done) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Speaking...', style: TextStyle(color: Colors.white70, fontSize: 18))),
+              if (_answered && !_done) const Padding(padding: EdgeInsets.only(top: 14), child: VoiceWave(active: true, height: 44)),
               const Spacer(),
               if (_answered)
                 _big(Icons.call_end, 'Hang up', Colors.redAccent, _end)

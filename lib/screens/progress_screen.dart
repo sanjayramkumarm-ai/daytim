@@ -1,3 +1,5 @@
+import 'package:daytim/widgets/motion4.dart';
+import 'package:daytim/widgets/motion.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -14,11 +16,20 @@ class ProgressScreen extends StatefulWidget {
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
-class _ProgressScreenState extends State<ProgressScreen> {
+class _ProgressScreenState extends State<ProgressScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _g = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   @override
   void initState() {
     super.initState();
+    _g.addListener(() { if (mounted) setState(() {}); });
+    _g.forward();
     WidgetsBinding.instance.addPostFrameCallback((_) => Progress.i.loadMoods());
+  }
+
+  @override
+  void dispose() {
+    _g.dispose();
+    super.dispose();
   }
 
   @override
@@ -58,12 +69,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
         const SizedBox(height: 18),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('Level ${st.level} · ${st.title}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
-          Text('${st.xp} XP', style: const TextStyle(color: Colors.white)),
+          CountUpText('${st.xp} XP', style: const TextStyle(color: Colors.white)),
         ]),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(value: st.progress, minHeight: 10, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Colors.white)),
+          child: TweenAnimationBuilder<double>(tween: Tween<double>(begin: 0, end: st.progress.toDouble().clamp(0.0, 1.0).toDouble()), duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 500), curve: Curves.easeInOut, builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: Colors.white24, valueColor: const AlwaysStoppedAnimation(Colors.white))),
         ),
         const SizedBox(height: 6),
         Text('${st.toNext} XP to level ${st.level + 1}', style: const TextStyle(color: Colors.white70)),
@@ -324,7 +335,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     Text(future ? '' : '$n', style: const TextStyle(fontSize: 12)),
                     const SizedBox(height: 4),
                     Container(
-                      height: h,
+                      height: 4 + (h - 4) * (motionReduced(context) ? 1.0 : Curves.easeOutCubic.transform(_g.value)),
                       margin: const EdgeInsets.symmetric(horizontal: 6),
                       decoration: BoxDecoration(
                         color: future ? p.border.withOpacity(.5) : (d == today ? DT.accent : DT.accent.withOpacity(.55)),
