@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,28 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
   static bool _showing = false;
+
+  static final List<({int id, DateTime when, String payload})> _due = [];
+  static Timer? _timer;
+
+  static void _track(int id, DateTime when, String payload) {
+    _due.removeWhere((x) => x.id == id);
+    _due.add((id: id, when: when, payload: payload));
+    _timer ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  static void _tick() {
+    if (_due.isEmpty || _showing) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    final now = DateTime.now();
+    for (final x in List.of(_due)) {
+      if (now.isBefore(x.when)) continue;
+      _due.remove(x);
+      if (now.difference(x.when).inSeconds > 20) continue;
+      _open(x.payload);
+      break;
+    }
+  }
 
   /// Total calls for one task (the first call plus retries) and the gap between them.
   static const int callAttempts = 6;
@@ -267,6 +290,9 @@ class NotificationService {
 
   static Future<void> _at(int id, String title, String body, DateTime when, AndroidScheduleMode mode,
       {bool call = false, String voice = 'tts', String? file, String? speech, String? taskId, int? due, int attempt = 0, String? habitId}) {
+    if (call) {
+      _track(id, when, jsonEncode({'call': true, 'id': id, 't': title, 'b': body, 'v': voice, 'f': file, 's': speech, 'tid': taskId, 'due': due, 'a': attempt, 'hid': habitId}));
+    }
     return _plugin.zonedSchedule(
       id,
       call ? 'DAYTIM is calling' : title,
@@ -310,6 +336,7 @@ class NotificationService {
     await init();
     if (!_ready) return;
     try {
+      _due.clear();
       // Only the scheduled ones are removed, so a call that is ringing right now keeps ringing.
       final pending = await _plugin.pendingNotificationRequests();
       for (final r in pending) {
