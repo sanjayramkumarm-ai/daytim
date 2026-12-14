@@ -20,6 +20,8 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
   static bool _showing = false;
+  /// True when the call came in by ringing, so the app closes again after the call.
+  static bool closeAfterCall = false;
 
   static final List<({int id, DateTime when, String payload})> _due = [];
   static Timer? _timer;
@@ -38,7 +40,7 @@ class NotificationService {
       if (now.isBefore(x.when)) continue;
       _due.remove(x);
       if (now.difference(x.when).inSeconds > 20) continue;
-      _open(x.payload);
+      _open(x.payload, fromApp: true);
       break;
     }
   }
@@ -104,7 +106,7 @@ class NotificationService {
     }
   }
 
-  static void _open(String? payload) {
+  static void _open(String? payload, {bool fromApp = false}) {
     if (payload == null) return;
     try {
       final m = jsonDecode(payload) as Map<String, dynamic>;
@@ -112,6 +114,7 @@ class NotificationService {
       final nav = navKey.currentState;
       if (nav == null || _showing) return;
       _showing = true;
+      closeAfterCall = !fromApp;
       nav
           .push(MaterialPageRoute(
             fullscreenDialog: true,

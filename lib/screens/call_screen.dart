@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:daytim/widgets/motion4.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -76,6 +77,11 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     VoiceService.stop();
     NotificationService.dismiss(widget.id);
     if (mounted) Navigator.of(context).pop();
+    if (NotificationService.closeAfterCall) {
+      NotificationService.closeAfterCall = false;
+      await Future.delayed(const Duration(milliseconds: 150));
+      SystemNavigator.pop();
+    }
   }
 
   Future<void> _stopReminders() async {
