@@ -240,8 +240,8 @@ class _VoiceWaveState extends State<VoiceWave> with SingleTickerProviderStateMix
 }
 
 /// Badge that pops in at the top of the screen: showAchievement(context, emoji: '🔥', title: '7 day streak')
-void showAchievement(BuildContext context, {required String emoji, required String title, String subtitle = 'Achievement unlocked'}) {
-  final overlay = Overlay.maybeOf(context);
+void showAchievement(BuildContext context, {required String emoji, required String title, String subtitle = 'Achievement unlocked', OverlayState? on}) {
+  final overlay = on ?? Overlay.maybeOf(context);
   if (overlay == null) return;
   late OverlayEntry entry;
   entry = OverlayEntry(builder: (_) => _Unlock(emoji: emoji, title: title, subtitle: subtitle, reduced: motionReduced(context), onDone: () {

@@ -1,3 +1,4 @@
+import '../widgets/motion4.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,6 +115,27 @@ class Progress extends ChangeNotifier {
       if (s.error != null) return;
       final st = stats(s);
       final p = await SharedPreferences.getInstance();
+      final earnedNow = <String>[for (final b in st.badges) if (b.earned) b.title];
+      final seen = p.getStringList('seenBadges');
+      if (seen == null) {
+        await p.setStringList('seenBadges', earnedNow);
+      } else {
+        final fresh = st.badges.where((b) => b.earned && !seen.contains(b.title)).toList();
+        if (fresh.isNotEmpty) {
+          await p.setStringList('seenBadges', earnedNow);
+          final ov = navKey.currentState?.overlay;
+          if (ov != null) {
+            for (var k = 0; k < fresh.length && k < 3; k++) {
+              final b = fresh[k];
+              Future.delayed(Duration(milliseconds: 3200 * k), () {
+                try {
+                  if (ov.mounted) showAchievement(ov.context, emoji: b.emoji, title: b.title, subtitle: 'Badge unlocked', on: ov);
+                } catch (_) {}
+              });
+            }
+          }
+        }
+      }
       final last = p.getInt('lastLevel');
       if (last == null) {
         await p.setInt('lastLevel', st.level);
