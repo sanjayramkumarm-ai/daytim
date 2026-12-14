@@ -1,4 +1,4 @@
-import 'package:daytim/widgets/hourglass_splash.dart';
+
 import 'package:daytim/widgets/app_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -23,7 +23,7 @@ class DayTimApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = context.select<AppState, bool>((s) => s.dark);
-    return MaterialApp(navigatorKey: navKey, builder: (context, child) => SplashGate(child: AppLockGate(child: child ?? const SizedBox.shrink())), 
+    return MaterialApp(navigatorKey: navKey, builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()), 
       title: 'DayTim',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(false),
@@ -37,35 +37,5 @@ class DayTimApp extends StatelessWidget {
         },
       ),
     );
-  }
-}
-
-
-/// Shows the hourglass once at app start, then fades away to the app.
-class SplashGate extends StatefulWidget {
-  final Widget child;
-  const SplashGate({super.key, required this.child});
-  @override
-  State<SplashGate> createState() => _SplashGateState();
-}
-
-class _SplashGateState extends State<SplashGate> {
-  bool _done = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(children: [
-      widget.child,
-      Positioned.fill(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: _done
-              ? const SizedBox.shrink()
-              : HourglassSplash(key: const ValueKey('splash'), onDone: () {
-                  if (mounted) setState(() => _done = true);
-                }),
-        ),
-      ),
-    ]);
   }
 }
