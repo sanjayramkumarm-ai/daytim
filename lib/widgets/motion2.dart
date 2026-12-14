@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion5.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../theme.dart';
@@ -8,20 +9,44 @@ class DTZoomTransitions extends PageTransitionsBuilder {
   const DTZoomTransitions();
 
   @override
+  Duration get transitionDuration => MotionPrefs.i.scale(300);
+
+  @override
+  Duration get reverseTransitionDuration => MotionPrefs.i.scale(300);
+
+  @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
     if (motionReduced(context)) return child;
+    final m = MotionPrefs.i;
     final curved = CurvedAnimation(parent: animation, curve: Curves.easeInOut, reverseCurve: Curves.easeInOut);
     final back = CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOut);
-    return ScaleTransition(
-      scale: Tween<double>(begin: 1, end: 0.97).animate(back),
-      child: FadeTransition(
-        opacity: curved,
-        child: ScaleTransition(scale: Tween<double>(begin: 0.94, end: 1).animate(curved), child: child),
-      ),
-    );
+    final amt = m.amount;
+    final zoomFrom = 1 - 0.06 * amt;
+    final underTo = 1 - 0.03 * amt;
+    final slideFrom = 0.08 * amt;
+
+    Widget zoom(Widget c) => ScaleTransition(scale: Tween<double>(begin: zoomFrom, end: 1).animate(curved), child: c);
+    Widget slide(Widget c) => SlideTransition(position: Tween<Offset>(begin: Offset(slideFrom, 0), end: Offset.zero).animate(curved), child: c);
+
+    Widget page;
+    switch (m.style) {
+      case MotionStyle.fade:
+        page = FadeTransition(opacity: curved, child: child);
+        break;
+      case MotionStyle.slide:
+        page = slide(FadeTransition(opacity: curved, child: child));
+        break;
+      case MotionStyle.mixed:
+        page = slide(zoom(FadeTransition(opacity: curved, child: child)));
+        break;
+      case MotionStyle.zoom:
+        page = zoom(FadeTransition(opacity: curved, child: child));
+        break;
+    }
+    if (m.style == MotionStyle.fade) return page;
+    return ScaleTransition(scale: Tween<double>(begin: 1, end: underTo).animate(back), child: page);
   }
 }
-
 const dtZoomPageTransitions = PageTransitionsTheme(builders: {
   TargetPlatform.android: DTZoomTransitions(),
   TargetPlatform.iOS: DTZoomTransitions(),
@@ -55,7 +80,7 @@ class _BounceTapState extends State<BounceTap> {
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _down && !motionReduced(context) ? 0.94 : 1.0,
-        duration: const Duration(milliseconds: 150),
+        duration: MotionPrefs.i.scale(150),
         curve: _down ? Curves.easeOut : Curves.easeOutBack,
         child: widget.child,
       ),
@@ -74,7 +99,7 @@ class ExpandIn extends StatelessWidget {
     if (motionReduced(context)) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 250),
+      duration: MotionPrefs.i.scale(250),
       curve: Curves.easeOutCubic,
       builder: (context, v, c) => Opacity(
         opacity: v,
@@ -96,7 +121,7 @@ class AnimatedTick extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: done ? 1 : 0),
-      duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 350),
+      duration: motionReduced(context) ? Duration.zero : MotionPrefs.i.scale(350),
       curve: Curves.easeOut,
       builder: (context, v, _) => CustomPaint(size: Size.square(size), painter: _TickPainter(v, color)),
     );
@@ -240,7 +265,7 @@ class ShrinkOut extends StatelessWidget {
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 1, end: gone ? 0.0 : 1.0),
-      duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 250),
+      duration: motionReduced(context) ? Duration.zero : MotionPrefs.i.scale(250),
       curve: Curves.easeInOut,
       builder: (context, v, c) => ClipRect(
         child: Align(
