@@ -75,6 +75,7 @@ class _ShellState extends State<Shell> {
               color: DT.accent,
               onRefresh: () => s.load(silent: true),
               child: ListView(
+                key: ValueKey(_i),
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
                 children: [
                   if (s.error != null)
