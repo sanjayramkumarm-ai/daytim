@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/inbox_sheet.dart';
 import 'package:daytim/state/inbox.dart';
 import 'package:daytim/state/prefs.dart';
@@ -81,7 +82,13 @@ class _ShellState extends State<Shell> {
                       decoration: BoxDecoration(color: Colors.red.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
                       child: Text(s.error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                     ),
-                  _pages[_i],
+                  AnimatedSwitcher(
+                    duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 300),
+                    switchInCurve: Curves.easeInOut,
+                    switchOutCurve: Curves.easeInOut,
+                    transitionBuilder: (c, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween<double>(begin: 0.97, end: 1.0).animate(a), child: c)),
+                    child: KeyedSubtree(key: ValueKey(_i), child: _pages[_i]),
+                  ),
                 ],
               ),
             ),
@@ -119,8 +126,16 @@ class _ShellState extends State<Shell> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: c),
+          AnimatedScale(scale: on ? 1.15 : 1.0, duration: const Duration(milliseconds: 200), curve: Curves.easeOutBack, child: Icon(icon, color: c)),
           Text(label, style: TextStyle(fontSize: 11, color: c, fontWeight: FontWeight.w600)),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeInOut,
+            margin: const EdgeInsets.only(top: 2),
+            height: 3,
+            width: on ? 18 : 0,
+            decoration: BoxDecoration(color: DT.accent, borderRadius: BorderRadius.circular(2)),
+          ),
         ]),
       ),
     );

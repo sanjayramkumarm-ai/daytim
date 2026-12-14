@@ -1,3 +1,4 @@
+import 'motion2.dart';
 import 'package:flutter/material.dart';
 import '../theme.dart';
 
@@ -22,7 +23,7 @@ class DTCard extends StatelessWidget {
       ),
       child: child,
     );
-    return onTap == null ? card : GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: card);
+    return onTap == null ? card : BounceTap(onTap: onTap, child: card);
   }
 }
 
