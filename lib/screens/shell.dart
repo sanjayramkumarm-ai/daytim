@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion4.dart';
 import 'package:daytim/widgets/motion3.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/inbox_sheet.dart';
@@ -34,7 +35,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final p = Palette.of(context);
-    return Scaffold(
+    return SwipeTabs(index: _i, onChange: (i) => setState(() => _i = i), child: Scaffold(
       appBar: AppBar(
         title: Text('DayTim', style: serif(context, size: 24)),
         actions: [
@@ -69,7 +70,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: s.loading
-          ? const SkeletonList()
+          ? const ListView(physics: NeverScrollableScrollPhysics(), children: [SizedBox(height: 28), Center(child: HourglassLoader()), SkeletonList()])
           : RefreshIndicator(
               color: DT.accent,
               onRefresh: () => s.load(silent: true),
@@ -104,7 +105,7 @@ class _ShellState extends State<Shell> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   Widget _nav(int i, IconData icon, String label) {

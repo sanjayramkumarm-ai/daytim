@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion4.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -140,7 +141,7 @@ class _InsightsBody extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         decoration: BoxDecoration(border: Border.all(color: p.border), borderRadius: BorderRadius.circular(16)),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(big, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+          CountUpText(big, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 2),
           Text(label, textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
           if (sub != null) Text(sub, textAlign: TextAlign.center, style: TextStyle(color: DT.accent, fontSize: 11, fontWeight: FontWeight.w600)),

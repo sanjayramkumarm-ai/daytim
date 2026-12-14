@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion4.dart';
 import 'package:daytim/widgets/motion2.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'package:flutter/material.dart';
@@ -94,7 +95,7 @@ class _HabitsBody extends StatelessWidget {
     final p = Palette.of(context);
     return Expanded(
       child: Column(children: [
-        Text(big, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+        CountUpText(big, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
         Text(label, textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
       ]),
@@ -201,7 +202,17 @@ class _HabitsBody extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(children: [
-              _stat(context, '$streak', 'Day streak \u{1F525}'),
+              Expanded(
+                child: Column(children: [
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    CountUpText('$streak', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                    const SizedBox(width: 4),
+                    FlameFlicker(active: streak > 0),
+                  ]),
+                  const SizedBox(height: 2),
+                  Text('Day streak', textAlign: TextAlign.center, style: TextStyle(color: p.muted, fontSize: 12)),
+                ]),
+              ),
               _stat(context, '${s.habits.length}', 'Total habits'),
               _stat(context, '$rate%', 'Success rate'),
             ]),

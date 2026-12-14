@@ -203,13 +203,13 @@ class _DTFabState extends State<DTFab> {
   Widget build(BuildContext context) {
     return CompositedTransformTarget(
       link: _link,
-      child: FloatingActionButton(
+      child: GestureDetector(onLongPress: _open, child: FloatingActionButton(
         backgroundColor: DT.accent,
         foregroundColor: Colors.white,
         shape: const CircleBorder(),
         onPressed: _open,
         child: const Icon(Icons.add, size: 30),
-      ),
+      )),
     );
   }
 }
