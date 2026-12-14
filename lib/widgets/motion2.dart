@@ -229,3 +229,27 @@ class _BurstPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BurstPainter old) => old.t != t;
 }
+
+/// Collapses and fades its child when gone is true (used for deleting cards).
+class ShrinkOut extends StatelessWidget {
+  final bool gone;
+  final Widget child;
+  const ShrinkOut({super.key, required this.gone, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 1, end: gone ? 0.0 : 1.0),
+      duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      builder: (context, v, c) => ClipRect(
+        child: Align(
+          alignment: Alignment.topCenter,
+          heightFactor: v,
+          child: Opacity(opacity: v, child: Transform.scale(scale: 0.92 + 0.08 * v, child: c)),
+        ),
+      ),
+      child: child,
+    );
+  }
+}

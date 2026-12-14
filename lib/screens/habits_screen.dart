@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion2.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -37,7 +38,12 @@ class _HabitsBody extends StatelessWidget {
         if (tickable)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => s.toggleHabit(h),
+            onTap: () {
+              final td = dateOnly(DateTime.now());
+              final last = !done && s.habits.where((x) => !x.paused && x.scheduledOn(td) && x.id != h.id && !s.habitDone(x.id, td)).isEmpty;
+              s.toggleHabit(h);
+              if (last) showCelebration(context, message: 'All habits done!');
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOut,
@@ -140,11 +146,11 @@ class _HabitsBody extends StatelessWidget {
             const SizedBox(height: 10),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: due.isEmpty ? 0 : done / due.length,
+              child: TweenAnimationBuilder<double>(tween: Tween<double>(begin: 0, end: due.isEmpty ? 0.0 : done / due.length), duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 500), curve: Curves.easeInOut, builder: (context, v, _) => LinearProgressIndicator(
+                value: v,
                 minHeight: 10,
                 backgroundColor: p.border,
-                valueColor: const AlwaysStoppedAnimation(DT.accent),
+                valueColor: const AlwaysStoppedAnimation(DT.accent)),
               ),
             ),
             const SizedBox(height: 8),

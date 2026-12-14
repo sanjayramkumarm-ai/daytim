@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -158,14 +159,13 @@ class _InsightsBody extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
               Text(vals[i] == null ? '\u2013' : '${vals[i]}%', style: const TextStyle(fontSize: 11)),
               const SizedBox(height: 4),
-              Container(
-                height: 4 + 80.0 * ((vals[i] ?? 0) / 100),
+              TweenAnimationBuilder<double>(tween: Tween<double>(begin: 0, end: 1), duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 500), curve: Curves.easeOutCubic, builder: (context, g, _) => Container(height: 4 + 80.0 * ((vals[i] ?? 0) / 100) * g,
                 margin: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
                   color: vals[i] == null ? p.border : (i == highlight ? DT.accent : DT.accent.withOpacity(.55)),
                   borderRadius: BorderRadius.circular(6),
                 ),
-              ),
+              )),
               const SizedBox(height: 4),
               Text(labels[i], style: TextStyle(fontSize: 11, color: i == highlight ? DT.accent : p.muted, fontWeight: i == highlight ? FontWeight.w800 : FontWeight.w500)),
             ]),
@@ -178,7 +178,7 @@ class _InsightsBody extends StatelessWidget {
     final p = Palette.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: LinearProgressIndicator(value: v.clamp(0.0, 1.0).toDouble(), minHeight: 8, backgroundColor: p.border, valueColor: AlwaysStoppedAnimation(color ?? DT.accent)),
+      child: TweenAnimationBuilder<double>(tween: Tween<double>(begin: 0, end: v.clamp(0.0, 1.0).toDouble()), duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 500), curve: Curves.easeInOut, builder: (context, x, _) => LinearProgressIndicator(value: x, minHeight: 8, backgroundColor: p.border, valueColor: AlwaysStoppedAnimation(color ?? DT.accent))),
     );
   }
 
