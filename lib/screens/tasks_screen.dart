@@ -1,3 +1,5 @@
+import 'package:daytim/widgets/motion3.dart';
+import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/motion2.dart';
 import 'package:daytim/state/prefs.dart';
 import 'package:flutter/material.dart';
@@ -44,9 +46,36 @@ class _TasksScreenState extends State<TasksScreen> {
         PillButton('+ New task', () => showCreateSheet(context, initial: 1)),
       ]),
       const SizedBox(height: 16),
-      if (list.isEmpty) const EmptyNote('No tasks here.'),
+      if (list.isEmpty)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(children: [
+              const Floating(child: Icon(Icons.task_alt, size: 48, color: DT.accent)),
+              const EmptyNote('No tasks here.'),
+            ]),
+          ),
+        ),
       for (final t in list)
-        ShrinkOut(gone: _removing.contains(t.id), child: DTCard(
+        ShrinkOut(gone: _removing.contains(t.id), child: SwipeActions(
+        id: t.id,
+        done: t.done,
+        onComplete: () {
+          final finishing = !t.done;
+          s.toggleTask(t);
+          showToast(context, finishing ? 'Task completed' : 'Task reopened');
+        },
+        onEdit: () => showCreateSheet(context, editing: t),
+        onDelete: () async {
+          if (await confirmDelete(context, 'this task')) {
+            if (mounted) setState(() => _removing.add(t.id));
+            await Future.delayed(const Duration(milliseconds: 250));
+            s.deleteTask(t.id);
+            _removing.remove(t.id);
+            if (mounted) showToast(context, 'Task deleted', icon: Icons.delete_outline);
+          }
+        },
+        child: DTCard(
           onTap: () => showCreateSheet(context, editing: t),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Row(children: [
@@ -56,7 +85,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 final finishing = !t.done;
                 final last = finishing && s.tasks.where((x) => !x.done && x.id != t.id).isEmpty;
                 s.toggleTask(t);
-                if (last) showCelebration(context, message: 'All tasks done!');
+                if (last) { showCelebration(context, message: 'All tasks done!'); } else { showToast(context, finishing ? 'Task completed' : 'Task reopened'); }
               },
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -94,7 +123,7 @@ class _TasksScreenState extends State<TasksScreen> {
             }),
           ]),
         ),
-      ),
+      )),
     ]);
   }
 }

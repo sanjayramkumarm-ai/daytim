@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion3.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/inbox_sheet.dart';
 import 'package:daytim/state/inbox.dart';
@@ -68,7 +69,7 @@ class _ShellState extends State<Shell> {
         ),
       ),
       body: s.loading
-          ? const Center(child: CircularProgressIndicator(color: DT.accent))
+          ? const SkeletonList()
           : RefreshIndicator(
               color: DT.accent,
               onRefresh: () => s.load(silent: true),
@@ -87,13 +88,7 @@ class _ShellState extends State<Shell> {
               ),
             ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: DT.accent,
-        foregroundColor: Colors.white,
-        shape: const CircleBorder(),
-        onPressed: () => showCreateSheet(context),
-        child: const Icon(Icons.add, size: 30),
-      ),
+      floatingActionButton: DTFab(onPick: (i) => showCreateSheet(context, initial: i)),
       bottomNavigationBar: BottomAppBar(
         color: p.card,
         shape: const CircularNotchedRectangle(),
