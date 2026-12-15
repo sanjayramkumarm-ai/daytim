@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/motion6.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -18,7 +19,16 @@ class CountdownsScreen extends StatelessWidget {
       const PageHeader('Countdowns', 'Important dates coming up'),
       Align(alignment: Alignment.centerRight, child: PillButton('+ New countdown', () => showCreateSheet(context, initial: 3))),
       const SizedBox(height: 16),
-      if (s.countdowns.isEmpty) const EmptyNote('No countdowns yet.'),
+      if (s.countdowns.isEmpty)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(children: [
+              const Floating(child: Icon(Icons.timer_outlined, size: 48, color: DT.accent)),
+              const EmptyNote('No countdowns yet.'),
+            ]),
+          ),
+        ),
       for (final c in s.countdowns)
         DTCard(
           onTap: () => showCreateSheet(context, editing: c),

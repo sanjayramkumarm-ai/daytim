@@ -339,7 +339,7 @@ class _TodayBody extends StatelessWidget {
         _section(context, "Today's timeline", entries.isEmpty ? null : '${entries.length} items'),
         if (entries.isEmpty)
           DTCard(child: Text('Nothing planned for today. Tap + to add an event, task or habit.', style: TextStyle(color: p.muted))),
-        for (var i = 0; i < entries.length; i++) _row(context, entries[i], i == entries.length - 1),
+        for (var i = 0; i < entries.length; i++) Reveal(index: i, child: _row(context, entries[i], i == entries.length - 1)),
         const SizedBox(height: 4),
         _mood(context),
         _countdown(context, s),
