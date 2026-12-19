@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/character.dart';
 import 'package:daytim/state/prefs.dart';
 import 'package:daytim/widgets/motion.dart';
 import 'package:daytim/widgets/motion2.dart';
@@ -76,8 +77,10 @@ class _TasksScreenState extends State<TasksScreen> {
               s.toggleTask(t);
               if (last) {
                 showCelebration(context, message: 'All tasks done!');
+                CharacterBus.i.react(CharMood.excited);
               } else {
                 showToast(context, finishing ? 'Task completed' : 'Task reopened');
+                if (finishing) CharacterBus.i.react(CharMood.happy);
               }
             },
             child: Padding(

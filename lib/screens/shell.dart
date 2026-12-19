@@ -1,3 +1,4 @@
+import 'package:daytim/widgets/character.dart';
 import 'package:daytim/widgets/motion4.dart';
 import 'package:daytim/widgets/motion3.dart';
 import 'package:daytim/widgets/motion.dart';
@@ -86,6 +87,7 @@ class _ShellState extends State<Shell> {
                       decoration: BoxDecoration(color: Colors.red.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
                       child: Text(s.error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                     ),
+                  if (_i == 0) const AssistantCard(),
                   _pages[_i],
                 ],
               ),

@@ -17,6 +17,7 @@ class MotionPrefs extends ChangeNotifier {
   MotionIntensity intensity = MotionIntensity.balanced;
   MotionStyle style = MotionStyle.zoom;
   bool smart = true;
+  bool character = true;
 
   bool _pressure = false;
   int _slow = 0;
@@ -46,6 +47,7 @@ class MotionPrefs extends ChangeNotifier {
       intensity = MotionIntensity.values[(p.getInt('motion_intensity') ?? 1).clamp(0, 2)];
       style = MotionStyle.values[(p.getInt('motion_style') ?? 0).clamp(0, 3)];
       smart = p.getBool('motion_smart') ?? true;
+      character = p.getBool('motion_character') ?? true;
       notifyListeners();
     } catch (_) {}
   }
@@ -57,6 +59,7 @@ class MotionPrefs extends ChangeNotifier {
       await p.setInt('motion_intensity', intensity.index);
       await p.setInt('motion_style', style.index);
       await p.setBool('motion_smart', smart);
+      await p.setBool('motion_character', character);
     } catch (_) {}
   }
 
@@ -64,6 +67,7 @@ class MotionPrefs extends ChangeNotifier {
   void setIntensity(MotionIntensity v) { intensity = v; notifyListeners(); _save(); }
   void setStyle(MotionStyle v) { style = v; notifyListeners(); _save(); }
   void setSmart(bool v) { smart = v; notifyListeners(); _save(); }
+  void setCharacter(bool v) { character = v; notifyListeners(); _save(); }
 
   /// Watches frame times. Many slow frames in a row turns on pressure mode.
   void startWatching() {
@@ -137,6 +141,14 @@ class MotionSettingsCard extends StatelessWidget {
             _group<MotionSpeed>(context, 'Animation speed', 'How fast animations play', const [('Slow', MotionSpeed.slow), ('Normal', MotionSpeed.normal), ('Fast', MotionSpeed.fast)], m.speed, m.setSpeed),
             _group<MotionIntensity>(context, 'Intensity', 'How much things move', const [('Subtle', MotionIntensity.subtle), ('Balanced', MotionIntensity.balanced), ('Expressive', MotionIntensity.expressive)], m.intensity, m.setIntensity),
             _group<MotionStyle>(context, 'Page transition style', 'How pages open and close', const [('Zoom', MotionStyle.zoom), ('Fade', MotionStyle.fade), ('Slide', MotionStyle.slide), ('Mixed', MotionStyle.mixed)], m.style, m.setStyle),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: m.character,
+              activeColor: DT.accent,
+              onChanged: m.setCharacter,
+              title: const Text('Assistant character', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Shows the small DAYTIM assistant on Today', style: TextStyle(color: p.muted, fontSize: 12)),
+            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: m.smart,

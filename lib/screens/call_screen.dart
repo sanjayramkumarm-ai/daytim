@@ -1,3 +1,4 @@
+import '../widgets/character.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -107,6 +108,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   Future<void> _end() async {
     if (_closing) return;
     _closing = true;
+    if (!_answered) CharacterBus.i.react(CharMood.concerned);
     _auto?.cancel();
     VoiceService.stop();
     NotificationService.dismiss(widget.id);

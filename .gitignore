@@ -9,3 +9,5 @@ local.properties
 key.properties
 *.jks
 .env
+# Widget Preview related
+.widget_preview/
