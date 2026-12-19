@@ -1,3 +1,5 @@
+import 'char_studio.dart';
+import '../state/char_style.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
@@ -31,8 +33,41 @@ class CharacterBus extends ChangeNotifier {
   bool speaking = false, listening = false, thinking = false;
   double micLevel = 0;
   String speechText = '';
+  double? dragX, dragY;
 
-  void react(CharMood m) {
+  /// Character Studio drag-to-rotate. null, null returns to normal tracking.
+  void setDrag(double? x, double? y) {
+    dragX = x;
+    dragY = y;
+    notifyListeners();
+  }
+
+  CharMood? _shape(CharMood m) {
+    final st = CharStyle.i;
+    const big = {CharMood.excited, CharMood.celebrating, CharMood.dancing};
+    switch (st.personality) {
+      case 1:
+        if (big.contains(m)) m = CharMood.happy;
+        break;
+      case 2:
+        if (m == CharMood.happy) m = CharMood.encouraging;
+        break;
+      case 3:
+        if (m == CharMood.happy) m = CharMood.excited;
+        break;
+      case 4:
+        if (m != CharMood.concerned && m != CharMood.surprised && !big.contains(m)) return null;
+        break;
+    }
+    if (!st.celebrate && big.contains(m)) m = CharMood.happy;
+    return m;
+  }
+
+  /// Timed reaction (about 3 s). Personality and animation settings shape it.
+  /// force: true skips that, for the Character Studio preview.
+  void react(CharMood m0, {bool force = false}) {
+    final m = force ? m0 : _shape(m0);
+    if (m == null) return;
     mood = m;
     moodAt = DateTime.now();
     notifyListeners();
@@ -105,11 +140,12 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     WidgetsBinding.instance.addObserver(this);
     final b = CharacterBus.i;
     b.addListener(_onBus);
+    CharStyle.i.addListener(_onStyle);
     HardwareKeyboard.instance.addHandler(_onKey);
     _speaking = b.speaking;
     _listening = b.listening;
     _thinking = b.thinking;
-    if (widget.greet && !_greeted) {
+    if (widget.greet && !_greeted && CharStyle.i.welcome && CharStyle.i.personality != 4) {
       _greeted = true;
       _mood = CharMood.welcome;
       _moodUntil = 3.0;
@@ -152,6 +188,14 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
         GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
         _routed = false;
       }
+    }
+  }
+
+  void _onStyle() {
+    if (!mounted) return;
+    if (!_ticker.isActive) {
+      _step(0.016, snap: true);
+      _repaint.value++;
     }
   }
 
@@ -212,6 +256,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
   void _step(double dt, {bool snap = false}) {
     final f = _f;
     final bus = CharacterBus.i;
+    dt = snap ? dt : dt * CharStyle.i.speed;
     f.t += dt;
     final t = f.t;
     final now = DateTime.now();
@@ -228,7 +273,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     }
     _wasAsleep = asleepNow;
 
-    final live = !_reduced && now.difference(_lastPointer).inMilliseconds < 2500 && now.difference(bus.lookAt).inMilliseconds > 2000;
+    final live = !_reduced && CharStyle.i.eyeTracking && now.difference(_lastPointer).inMilliseconds < 2500 && now.difference(bus.lookAt).inMilliseconds > 2000;
 
     // Which state is active: voice states first, then timed reactions, then sleep, then idle.
     final CharMood m = _reduced
@@ -379,12 +424,19 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
         break;
     }
 
+    final ex = CharStyle.i.expr;
+    amp *= ex;
+    swayAmp *= ex;
+    nodAmp *= ex;
+    gest *= ex;
+    headTilt *= ex;
+
     // Occasional small head tilt while idle.
     if (m == CharMood.idle && !_reduced) {
       if (t >= _nextTilt) {
         _tiltUntil = t + 1.6;
         _tiltDir = _rnd.nextBool() ? 1.0 : -1.0;
-        _nextTilt = t + 7 + _rnd.nextDouble() * 8;
+        _nextTilt = t + (7 + _rnd.nextDouble() * 8) * CharStyle.i.idleGap;
       }
       if (t < _tiltUntil) headTilt = 0.1 * _tiltDir;
     }
@@ -401,10 +453,13 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
       _gly = (_rnd.nextDouble() - 0.5) * 0.4;
       _jl = (_rnd.nextDouble() - 0.5) * 0.3;
       _jr = (_rnd.nextDouble() - 0.5) * 0.3;
-      _nextGlance = t + 1.5 + _rnd.nextDouble() * 3;
+      _nextGlance = t + (1.5 + _rnd.nextDouble() * 3) * CharStyle.i.idleGap;
     }
     double tx, ty;
-    if (_reduced || m == CharMood.sleeping || m == CharMood.listening) {
+    if (bus.dragX != null) {
+      tx = bus.dragX!;
+      ty = bus.dragY ?? 0;
+    } else if (_reduced || m == CharMood.sleeping || m == CharMood.listening) {
       tx = 0;
       ty = 0;
     } else if (lookX != null) {
@@ -428,7 +483,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     f.gyR += (ty - f.gyR) * kEye;
     f.gx = (f.gxL + f.gxR) / 2;
     f.gy = (f.gyL + f.gyR) / 2;
-    final hxT = (live && lookX == null && m != CharMood.sleeping) ? _tx : (lookX ?? 0) * 0.5;
+    final hxT = bus.dragX ?? ((live && lookX == null && m != CharMood.sleeping) ? _tx : (lookX ?? 0) * 0.5);
     final hyT = (live && lookX == null && m != CharMood.sleeping) ? _ty : (lookY ?? 0) * 0.5;
     f.hx += (hxT - f.hx) * kHead;
     f.hy += (hyT - f.hy) * kHead;
@@ -515,6 +570,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     CharacterBus.i.removeListener(_onBus);
+    CharStyle.i.removeListener(_onStyle);
     if (_routed) GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     HardwareKeyboard.instance.removeHandler(_onKey);
     _ticker.dispose();
@@ -543,9 +599,178 @@ class _CharPainter extends CustomPainter {
   /// If the head turns AWAY from the cursor, change this to 1.0
   static const double _turn = -1.0;
 
-  static const _white = Color(0xFFFFFCF8);
-  static const _cream = Color(0xFFEDE4DA);
-  static const _shade = Color(0xFFCDBFB0);
+  static Color get _white => CharStyle.i.light;
+  static Color get _cream => CharStyle.i.cream;
+  static Color get _shade => CharStyle.i.shade;
+
+  void _hat(Canvas c, int k, Color accent) {
+    final dark = Color.lerp(accent, Colors.black, 0.28)!;
+    final fillA = Paint()..color = accent;
+    final fillD = Paint()..color = dark;
+    switch (k) {
+      case 1:
+        {
+          c.drawPath(Path()..moveTo(23, 19)..quadraticBezierTo(23, 1.5, 50, 1.5)..quadraticBezierTo(77, 1.5, 77, 19)..close(), fillA);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(22, 16, 78, 19.5), const Radius.circular(1.8)), fillD);
+          c.drawOval(const Rect.fromLTRB(29, 17.5, 71, 24.5), fillD);
+          c.drawCircle(const Offset(50, 2.2), 1.8, fillD);
+        }
+        break;
+      case 2:
+        {
+          c.drawPath(Path()..moveTo(24, 19)..quadraticBezierTo(24, 2.5, 50, 2.5)..quadraticBezierTo(76, 2.5, 76, 19)..close(), fillA);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(22, 14, 78, 21), const Radius.circular(3)), fillD);
+          for (var i = 0; i < 7; i++) {
+            final x = 27.0 + i * 7.67;
+            c.drawLine(Offset(x, 14.6), Offset(x, 20.4), Paint()..color = accent.withValues(alpha: 0.55)..strokeWidth = 1.1);
+          }
+          c.drawCircle(const Offset(50, 2.5), 4.2, Paint()..color = Colors.white);
+        }
+        break;
+      case 3:
+        {
+          c.drawPath(Path()..moveTo(32, 18)..lineTo(68, 18)..lineTo(50, 1)..close(), fillA);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(31, 15.5, 69, 19), const Radius.circular(1.5)), fillD);
+          const dots = [Offset(45, 12), Offset(54, 9), Offset(50, 14), Offset(58, 13)];
+          for (final d in dots) {
+            c.drawCircle(d, 1.2, Paint()..color = const Color(0xFFFFE08A));
+          }
+          c.drawCircle(const Offset(50, 1.8), 2.8, Paint()..color = const Color(0xFFFFE08A));
+        }
+        break;
+      case 4:
+        {
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(34, 10, 66, 20), const Radius.circular(3)), Paint()..color = const Color(0xFF22232A));
+          final board = Path()..moveTo(50, 3.5)..lineTo(84, 11)..lineTo(50, 18.5)..lineTo(16, 11)..close();
+          c.drawPath(board, Paint()..color = const Color(0xFF2A2B33));
+          c.drawPath(board, Paint()..color = Colors.white.withValues(alpha: 0.18)..style = PaintingStyle.stroke..strokeWidth = 0.7);
+          final cord = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.2..strokeCap = StrokeCap.round;
+          c.drawPath(Path()..moveTo(50, 11)..lineTo(78, 12.5)..lineTo(78, 21), cord);
+          c.drawCircle(const Offset(78, 22.5), 2, Paint()..color = accent);
+        }
+        break;
+      case 5:
+        {
+          c.drawPath(Path()..moveTo(23, 18)..quadraticBezierTo(24, 3, 50, 3)..quadraticBezierTo(70, 3, 79, 15)..lineTo(79, 18)..close(), Paint()..color = const Color(0xFFD62828));
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(21, 14.5, 79, 21), const Radius.circular(3.2)), Paint()..color = const Color(0xFFF8F8F8));
+          c.drawCircle(const Offset(79, 13.5), 4.2, Paint()..color = const Color(0xFFF8F8F8));
+        }
+        break;
+    }
+  }
+
+  void _glasses(Canvas c, int kind, double fx, double fy, Color accent) {
+    final centers = [Offset(fx - 10.5, fy - 2), Offset(fx + 10.5, fy - 2)];
+    final rim = kind == 3 ? const Color(0xFF111111) : Color.lerp(accent, Colors.black, 0.35)!;
+    final stroke = Paint()
+      ..color = rim
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    final lens = Paint()..color = kind == 3 ? const Color(0xC7101010) : Colors.white.withValues(alpha: 0.1);
+    final glint = Paint()
+      ..color = Colors.white.withValues(alpha: kind == 3 ? 0.5 : 0.35)
+      ..strokeWidth = 1
+      ..strokeCap = StrokeCap.round;
+    for (final ce in centers) {
+      if (kind == 1) {
+        c.drawCircle(ce, 8.2, lens);
+        c.drawCircle(ce, 8.2, stroke);
+      } else {
+        final rr = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: ce, width: kind == 3 ? 17.5 : 16, height: kind == 3 ? 12 : 14),
+          Radius.circular(kind == 3 ? 4.5 : 3.5),
+        );
+        c.drawRRect(rr, lens);
+        c.drawRRect(rr, stroke);
+      }
+      c.drawLine(ce + const Offset(-3.5, -3), ce + const Offset(-1.5, -4.6), glint);
+    }
+    c.drawLine(Offset(fx - 2.3, fy - 3), Offset(fx + 2.3, fy - 3), stroke);
+  }
+
+  void _outfit(Canvas c, int k, Color accent, RRect body) {
+    c.save();
+    c.clipRRect(body);
+    switch (k) {
+      case 1:
+        {
+          final navy = Paint()..color = const Color(0xFF2D3748);
+          c.drawPath(Path()..moveTo(31, 64)..lineTo(46, 64)..lineTo(50, 82)..lineTo(41, 90)..lineTo(31, 90)..close(), navy);
+          c.drawPath(Path()..moveTo(69, 64)..lineTo(54, 64)..lineTo(50, 82)..lineTo(59, 90)..lineTo(69, 90)..close(), navy);
+          final ln = Paint()..color = Colors.white.withValues(alpha: 0.25)..style = PaintingStyle.stroke..strokeWidth = 0.8;
+          c.drawLine(const Offset(46, 64), const Offset(50, 82), ln);
+          c.drawLine(const Offset(54, 64), const Offset(50, 82), ln);
+          c.drawRect(const Rect.fromLTWH(34, 74, 4, 1.6), Paint()..color = accent);
+        }
+        break;
+      case 2:
+        {
+          final slate = Paint()..color = const Color(0xFF4B5563);
+          final deep = Paint()..color = const Color(0xFF3B4350);
+          c.drawRect(const Rect.fromLTRB(31, 64, 69, 90), slate);
+          c.drawOval(const Rect.fromLTRB(38, 60.5, 62, 69), deep);
+          final str = Paint()..color = Colors.white..strokeWidth = 1.1..strokeCap = StrokeCap.round;
+          c.drawLine(const Offset(46, 66), const Offset(45, 75), str);
+          c.drawLine(const Offset(54, 66), const Offset(55, 75), str);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(38, 80, 62, 88), const Radius.circular(3)), deep);
+        }
+        break;
+      case 3:
+        {
+          final strap = Paint()..color = const Color(0xFF3B6EA8)..style = PaintingStyle.stroke..strokeWidth = 4.2;
+          c.drawLine(const Offset(36, 63), const Offset(38.5, 90), strap);
+          c.drawLine(const Offset(64, 63), const Offset(61.5, 90), strap);
+          c.drawLine(const Offset(37, 78), const Offset(63, 78), Paint()..color = const Color(0xFF2E5784)..strokeWidth = 1.6);
+        }
+        break;
+      case 4:
+        {
+          final ln = Paint()..color = accent..style = PaintingStyle.stroke..strokeWidth = 1.1..strokeJoin = StrokeJoin.round;
+          c.drawPath(Path()..moveTo(33, 88)..lineTo(33, 77)..lineTo(38, 72)..lineTo(38, 66), ln);
+          c.drawPath(Path()..moveTo(67, 88)..lineTo(67, 77)..lineTo(62, 72)..lineTo(62, 66), ln);
+          c.drawCircle(const Offset(38, 66), 1.3, Paint()..color = accent);
+          c.drawCircle(const Offset(62, 66), 1.3, Paint()..color = accent);
+          c.drawRect(const Rect.fromLTRB(31, 85, 69, 87), Paint()..color = accent.withValues(alpha: 0.55));
+        }
+        break;
+      case 5:
+        {
+          c.drawPath(Path()..moveTo(31, 67)..lineTo(38, 64)..lineTo(69, 84)..lineTo(69, 90)..lineTo(63, 90)..lineTo(31, 71)..close(), Paint()..color = const Color(0xFFF4B400));
+          const dots = [Offset(36, 82), Offset(42, 87), Offset(58, 68), Offset(64, 75), Offset(34, 76)];
+          const cols = [Color(0xFFE63946), Color(0xFF2F80ED), Color(0xFF14A38B), Color(0xFFE5518D), Color(0xFFF4B400)];
+          for (var i = 0; i < dots.length; i++) {
+            c.drawCircle(dots[i], 1.5, Paint()..color = cols[i]);
+          }
+        }
+        break;
+      case 6:
+        {
+          final red = Paint()..color = const Color(0xFFC0392B);
+          final wh = Paint()..color = Colors.white.withValues(alpha: 0.9);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(33, 62, 67, 69.5), const Radius.circular(3.5)), red);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(57, 66, 64.5, 84), const Radius.circular(2)), red);
+          for (final x in [38.0, 45.0, 55.0]) {
+            c.drawRect(Rect.fromLTWH(x, 62.5, 2, 6.5), wh);
+          }
+          c.drawRect(const Rect.fromLTWH(57, 74, 7.5, 2), wh);
+          c.drawRect(const Rect.fromLTWH(57, 79, 7.5, 2), wh);
+        }
+        break;
+      case 7:
+        {
+          const cols = [Color(0xFFFF6FA5), Color(0xFFFFC53D), Color(0xFFFF8A3D)];
+          for (var i = 0; i < 9; i++) {
+            final a = math.pi * (0.08 + 0.84 * i / 8);
+            final p = Offset(50 + math.cos(a) * 15.5, 64.5 + math.sin(a) * 10);
+            c.drawCircle(p, 2.3, Paint()..color = cols[i % 3]);
+            c.drawCircle(p, 0.8, Paint()..color = Colors.white.withValues(alpha: 0.8));
+          }
+        }
+        break;
+    }
+    c.restore();
+  }
 
   void _layer(Canvas c, bool lite, double cx, double cy, double z, double ry, double rx, void Function() draw) {
     c.save();
@@ -568,8 +793,8 @@ class _CharPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size size) {
     final lite = MotionPrefs.i.pressured;
-    final orange = DT.accent;
-    final ry = _turn * f.hx * 0.42;
+    final orange = CharStyle.i.accent;
+    final ry = _turn * f.hx * (CharacterBus.i.dragX != null ? 0.84 : 0.42);
     final rx = -_turn * (f.hy * 0.3 + f.lean) + f.nod;
     final lift = f.bounce + f.bob;
 
@@ -611,11 +836,12 @@ class _CharPainter extends CustomPainter {
       c.translate(50, 90);
       c.scale(1 + 0.015 * f.breath);
       c.translate(-50, -90);
-      c.drawRRect(body, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_white, _cream, _shade]).createShader(body.outerRect));
+      c.drawRRect(body, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_white, _cream, _shade]).createShader(body.outerRect));
       c.save();
       c.clipRRect(body);
       c.drawRect(const Rect.fromLTRB(31, 80, 69, 82.5), Paint()..color = orange.withValues(alpha: 0.9));
       c.restore();
+      if (CharStyle.i.outfit != 0) _outfit(c, CharStyle.i.outfit, orange, body);
       final pulse = 0.12 + 0.1 * (f.breath + 1) / 2;
       c.drawCircle(const Offset(50, 72.5), 7, Paint()..color = orange.withValues(alpha: pulse));
       final hg = Path()
@@ -659,8 +885,8 @@ class _CharPainter extends CustomPainter {
         c.drawCircle(Offset(x, 38), 2.4, Paint()..color = _white);
       }
       final headRect = Rect.fromCenter(center: const Offset(50, 38), width: 60, height: 52);
-      final head = RRect.fromRectAndRadius(headRect, const Radius.circular(22));
-      c.drawRRect(head, Paint()..shader = const RadialGradient(center: Alignment(-0.5, -0.7), radius: 1.2, colors: [_white, _cream, _shade], stops: [0.0, 0.6, 1.0]).createShader(headRect));
+      final head = RRect.fromRectAndRadius(headRect, Radius.circular(CharStyle.i.headRadius));
+      c.drawRRect(head, Paint()..shader = RadialGradient(center: const Alignment(-0.5, -0.7), radius: 1.2, colors: [_white, _cream, _shade], stops: [0.0, 0.6, 1.0]).createShader(headRect));
       c.drawRRect(head, Paint()..color = _shade..style = PaintingStyle.stroke..strokeWidth = 0.8);
       c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(43, 14.5, 57, 17.5), const Radius.circular(1.5)), Paint()..color = orange);
       if (!lite) {
@@ -672,6 +898,7 @@ class _CharPainter extends CustomPainter {
       }
     });
 
+    if (CharStyle.i.hat != 0) _layer(c, lite, 50, 38, 2, ry, rx, () => _hat(c, CharStyle.i.hat, orange));
     _layer(c, lite, 50, 38, -8, ry, rx, () {
       final pr = RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(50, 39.5), width: 48, height: 36), const Radius.circular(15));
       c.drawRRect(pr, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF211A15), Color(0xFF0B0908)]).createShader(pr.outerRect));
@@ -713,17 +940,18 @@ class _CharPainter extends CustomPainter {
           c.drawPath(p, Paint()..color = orange..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeCap = StrokeCap.round);
           return;
         }
-        final h = 13.0 * open * (1 - f.squint * 0.9);
-        final oval = Rect.fromCenter(center: ce, width: 11.5, height: math.max(h, 1.5));
+        final h = 13.0 * CharStyle.i.eyeH * open * (1 - f.squint * 0.9);
+        final oval = Rect.fromCenter(center: ce, width: 11.5 * CharStyle.i.eyeW, height: math.max(h, 1.5));
         if (!lite) c.drawOval(oval.inflate(1.4), Paint()..color = orange.withValues(alpha: 0.18));
         c.drawOval(oval, Paint()..color = _white);
         if (h > 3) {
           c.save();
           c.clipPath(Path()..addOval(oval));
           final ic = ce + Offset(gx * 1.6, gy * 2.4);
-          c.drawCircle(ic, 4.2, Paint()..shader = RadialGradient(colors: [DT.amber, orange]).createShader(Rect.fromCircle(center: ic, radius: 4.2)));
+          c.drawCircle(ic, 4.2, Paint()..shader = RadialGradient(colors: [CharStyle.i.irisLight, CharStyle.i.iris]).createShader(Rect.fromCircle(center: ic, radius: 4.2)));
           c.drawCircle(ic, 2.0, Paint()..color = const Color(0xFF1C1612));
           c.drawCircle(ic + const Offset(-1.2, -1.4), 1.0, Paint()..color = Colors.white);
+          if (CharStyle.i.eyeStyle == 3) c.drawCircle(ic + const Offset(1.4, 1.3), 0.65, Paint()..color = Colors.white);
           c.restore();
         }
       }
@@ -742,6 +970,7 @@ class _CharPainter extends CustomPainter {
       c.drawCircle(Offset(fx - 18, fy + 6), 3.4, cheek);
       c.drawCircle(Offset(fx + 18, fy + 6), 3.4, cheek);
 
+      if (CharStyle.i.glasses != 0) _glasses(c, CharStyle.i.glasses, fx, fy, orange);
       final my = fy + 11;
       if (f.mouth > 0.08) {
         final mo = Rect.fromCenter(center: Offset(fx, my + f.mouth * 2), width: 9 + 2 * f.mouth, height: 2 + 8 * f.mouth);
@@ -829,7 +1058,7 @@ class _AssistantCardState extends State<AssistantCard> {
     final all = CharMood.values.where((m) => m != CharMood.idle).toList();
     final m = all[_demo % all.length];
     _demo++;
-    CharacterBus.i.react(m);
+    CharacterBus.i.react(m, force: true);
     final sm = ScaffoldMessenger.of(context);
     sm.clearSnackBars();
     sm.showSnackBar(SnackBar(content: Text('State: ${m.name}'), duration: const Duration(milliseconds: 900)));
@@ -856,7 +1085,7 @@ class _AssistantCardState extends State<AssistantCard> {
               },
               padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
               child: Row(children: [
-                const AssistantCharacter(size: 80, greet: true),
+                const CharStage(size: 80, greet: true),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -865,7 +1094,8 @@ class _AssistantCardState extends State<AssistantCard> {
                     Text('Tap me to chat about your day', style: TextStyle(color: p.muted, fontSize: 13)),
                   ]),
                 ),
-                Icon(Icons.chevron_right, color: p.muted),
+                IconButton(tooltip: 'Customize character', visualDensity: VisualDensity.compact, icon: Icon(Icons.palette_outlined, color: p.muted), onPressed: () => openCharacterStudio(context)),
+              Icon(Icons.chevron_right, color: p.muted),
               ]),
             ),
           ),
@@ -920,6 +1150,12 @@ class _AssistantPanelState extends State<_AssistantPanel> {
   }
 
   String _answer(String q) {
+    final r = _answerBase(q);
+    if (r.startsWith('I can tell you') || r.startsWith('Hello')) return r;
+    return CharStyle.i.phrase(r);
+  }
+
+  String _answerBase(String q) {
     final s = widget.state;
     final x = q.toLowerCase();
     final open = s.tasks.where((t) => !t.done).toList();
@@ -979,7 +1215,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
       _thinking = false;
       _reply = a;
     });
-    if (_voice) _say(a);
+    if (_voice && CharStyle.i.voiceOn) _say(a);
   }
 
   @override
@@ -1001,13 +1237,24 @@ class _AssistantPanelState extends State<_AssistantPanel> {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(24, 20, 24, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Align(alignment: Alignment.centerRight, child: IconButton(visualDensity: VisualDensity.compact, tooltip: "Close", icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context))),
+          Row(children: [
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                if (widget.parent.mounted) openCharacterStudio(widget.parent);
+              },
+              icon: const Icon(Icons.palette_outlined, size: 18),
+              label: const Text('Customize'),
+            ),
+            const Spacer(),
+            IconButton(visualDensity: VisualDensity.compact, tooltip: "Close", icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+          ]),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.55, end: 1.0),
             duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 450),
             curve: Curves.easeOutBack,
             builder: (_, v, child) => Transform.scale(scale: v, child: Opacity(opacity: v.clamp(0.0, 1.0).toDouble(), child: child)),
-            child: const AssistantCharacter(size: 140),
+            child: const CharStage(size: 140),
           ),
           VoiceWave(active: _busy, height: 24),
           SizedBox(height: 16, child: Text(_thinking ? 'Thinking...' : (_busy ? 'Speaking...' : ''), style: TextStyle(color: DT.accent, fontSize: 12, fontWeight: FontWeight.w700))),
@@ -1029,7 +1276,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
           Row(children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: _thinking ? null : () => _say(shown),
+                onPressed: (_thinking || !CharStyle.i.voiceOn) ? null : () => _say(shown),
                 icon: Icon(_busy ? Icons.stop : Icons.volume_up_outlined),
                 label: Text(_busy ? 'Stop' : 'Hear this'),
                 style: FilledButton.styleFrom(backgroundColor: DT.accent, foregroundColor: Colors.white),
@@ -1052,7 +1299,7 @@ class _AssistantPanelState extends State<_AssistantPanel> {
             contentPadding: EdgeInsets.zero,
             value: _voice,
             activeColor: DT.accent,
-            onChanged: (v) => setState(() => _voice = v),
+            onChanged: CharStyle.i.voiceOn ? (v) => setState(() => _voice = v) : null,
             title: const Text('Speak answers'),
           ),
           TextButton(
