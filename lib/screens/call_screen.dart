@@ -206,7 +206,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       const SizedBox(height: 6),
       Text(widget.title, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)),
       const SizedBox(height: 8),
-      const Text('Incoming reminder call...', style: TextStyle(color: Colors.white54, fontSize: 15)),
+      const Text('is calling you...', style: TextStyle(color: Colors.white54, fontSize: 15)),
     ]);
   }
 

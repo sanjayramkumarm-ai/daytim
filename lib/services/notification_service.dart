@@ -20,6 +20,9 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
   static bool _showing = false;
+  static int _tries = 0;
+  static Object? _lastId;
+  static DateTime _lastAt = DateTime(2000);
   /// True when the call came in by ringing, so the app closes again after the call.
   static bool closeAfterCall = false;
 
@@ -111,8 +114,20 @@ class NotificationService {
     try {
       final m = jsonDecode(payload) as Map<String, dynamic>;
       if (m['call'] != true) return;
+      if (_showing) return;
       final nav = navKey.currentState;
-      if (nav == null || _showing) return;
+      if (nav == null) {
+        if (_tries < 25) {
+          _tries++;
+          Future.delayed(const Duration(milliseconds: 400), () => _open(payload, fromApp: fromApp));
+        }
+        return;
+      }
+      _tries = 0;
+      final callKey = m['id'];
+      if (_lastId == callKey && DateTime.now().difference(_lastAt).inSeconds < 30) return;
+      _lastId = callKey;
+      _lastAt = DateTime.now();
       _showing = true;
       closeAfterCall = !fromApp;
       nav
