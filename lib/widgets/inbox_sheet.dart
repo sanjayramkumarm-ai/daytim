@@ -5,7 +5,15 @@ import '../theme.dart';
 import 'common.dart';
 
 /// The "Notifications" bottom popup. Swipe a notification to delete it.
+bool _inboxOpen = false;
+
 Future<void> showInboxSheet(BuildContext context) {
+  if (_inboxOpen) return Future.value();
+  _inboxOpen = true;
+  return _showInbox(context).whenComplete(() => _inboxOpen = false);
+}
+
+Future<void> _showInbox(BuildContext context) {
   final p = Palette.of(context);
   Inbox.i.sync();
   Inbox.i.markAllRead();

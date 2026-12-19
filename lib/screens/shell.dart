@@ -28,6 +28,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   int _i = 0;
+  bool _searching = false;
   static const _labels = ['Today', 'Calendar', 'Tasks', 'Habits', 'Countdowns', 'Insights', 'Profile'];
   final _pages = const [TodayScreen(), CalendarScreen(), TasksScreen(), HabitsScreen(), CountdownsScreen(), InsightsScreen(), ProfileScreen()];
 

@@ -213,7 +213,7 @@ class _TasksScreenState extends State<TasksScreen> {
                   if (mounted) showToast(context, 'Task deleted', icon: Icons.delete_outline);
                 }
               },
-              child: card(t),
+              child: RepaintBoundary(child: card(t)),
             ),
           ),
         ),
