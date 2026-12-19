@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/voice_service.dart';
@@ -14,7 +15,7 @@ import 'motion.dart';
 import 'motion4.dart';
 import 'motion5.dart';
 
-enum CharMood { idle, welcome, happy, excited, concerned, curious, sad, thinking, listening, speaking, celebrating, sleeping, surprised, waving, walking, dancing }
+enum CharMood { idle, welcome, happy, excited, concerned, curious, sad, thinking, listening, speaking, celebrating, sleeping, surprised, waving, walking, dancing, confused, encouraging }
 
 /// Anything in the app can drive the character:
 /// CharacterBus.i.react(CharMood.happy)      timed reaction (about 3 s)
@@ -70,6 +71,7 @@ class _Face {
   double smile = 0.5, squint = 0, eyeOpen = 1, brL = 0, brR = 0, brTilt = 0, mouth = 0;
   double bounce = 0, bounceAmp = 0, bob = 0, armR = 0, armL = 0, wave = 0, swing = 0, phase = 0, stepAmp = 0;
   double headTilt = 0, lean = 0, sway = 0, swayAmp = 0, sparkle = 0, zz = 0, dots = 0, listen = 0, mic = 0, breath = 0, antenna = 0;
+  double nod = 0, nodAmp = 0, shift = 0, shoulder = 0, gesture = 0, gestAmp = 0, smirk = 0, act = 0;
 }
 
 class AssistantCharacter extends StatefulWidget {
@@ -92,6 +94,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
   bool _speaking = false, _listening = false, _thinking = false, _wasSpeaking = false, _wasAsleep = false;
   double _tx = 0, _ty = 0, _glx = 0, _gly = 0, _jl = 0, _jr = 0, _nextGlance = 1, _nextBlink = 2, _blinkT = -1;
   double _moodUntil = 0, _nextTilt = 6, _tiltUntil = 0, _tiltDir = 1, _speakStart = 0;
+  double _msx = 0, _nextMicro = 1;
   DateTime _lastPointer = DateTime(2000);
   DateTime _lastActivity = DateTime.now();
   CharMood _mood = CharMood.idle;
@@ -102,6 +105,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     WidgetsBinding.instance.addObserver(this);
     final b = CharacterBus.i;
     b.addListener(_onBus);
+    HardwareKeyboard.instance.addHandler(_onKey);
     _speaking = b.speaking;
     _listening = b.listening;
     _thinking = b.thinking;
@@ -181,6 +185,15 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     _lastPointer = DateTime.now();
   }
 
+  bool _onKey(KeyEvent e) {
+    if (e is! KeyDownEvent || !mounted) return false;
+    _lastActivity = DateTime.now();
+    _tx = 0;
+    _ty = 0.45;
+    _lastPointer = DateTime.now();
+    return false;
+  }
+
   void _onTick(Duration el) {
     final dt0 = (el - _lastEl).inMicroseconds / 1000000.0;
     if (MotionPrefs.i.pressured && dt0 < 0.06) return;
@@ -203,7 +216,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     final t = f.t;
     final now = DateTime.now();
     final k = snap ? 1.0 : 1 - math.exp(-dt * 8);
-    final kEye = snap ? 1.0 : 1 - math.exp(-dt * 7);
+    final kEye = snap ? 1.0 : 1 - math.exp(-dt * 11);
     final kHead = snap ? 1.0 : 1 - math.exp(-dt * 3.5);
     final kMouth = snap ? 1.0 : 1 - math.exp(-dt * 30);
 
@@ -230,6 +243,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
 
     double smile = 0.5, squint = 0, eyeOpen = 1, brL = 0, brR = 0, brTilt = 0, open = 0, amp = 0;
     double armR = 0, armL = 0, headTilt = 0, lean = 0, swayAmp = 0, sparkle = 0, zz = 0, dots = 0, listen = 0, stepAmp = 0;
+    double nodAmp = 0, gest = 0, smirk = 0;
     bool wave = false, dance = false;
     double? lookX, lookY;
     switch (m) {
@@ -249,6 +263,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
         wave = true;
         break;
       case CharMood.happy:
+        nodAmp = 0.8;
         smile = 1;
         squint = 0.85;
         open = 0.15;
@@ -319,6 +334,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
         dots = 1;
         break;
       case CharMood.listening:
+        nodAmp = 0.35;
         smile = 0.4;
         eyeOpen = 1.15;
         brL = 0.4;
@@ -327,7 +343,32 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
         listen = 1;
         break;
       case CharMood.speaking:
+        gest = 1;
+        nodAmp = 0.35;
+        lookX = 0;
+        lookY = 0;
         smile = 0.6;
+        break;
+      case CharMood.confused:
+        smile = -0.15;
+        smirk = 1;
+        brL = 1;
+        brTilt = 0.5;
+        open = 0.12;
+        headTilt = 0.16;
+        lookX = 0.45;
+        lookY = -0.25;
+        break;
+      case CharMood.encouraging:
+        smile = 0.9;
+        squint = 0.25;
+        eyeOpen = 1.08;
+        brL = 0.3;
+        brR = 0.3;
+        headTilt = -0.05;
+        nodAmp = 1;
+        armR = 0.12;
+        gest = 0.6;
         break;
       case CharMood.sleeping:
         smile = 0.2;
@@ -376,7 +417,11 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
       tx = _glx;
       ty = _gly;
     }
-    final jl = _reduced ? 0.0 : _jl, jr = _reduced ? 0.0 : _jr;
+    if (t >= _nextMicro) {
+      _msx = (_rnd.nextDouble() - 0.5) * 0.14;
+      _nextMicro = t + 0.3 + _rnd.nextDouble() * 0.8;
+    }
+    final jl = _reduced ? 0.0 : _jl + _msx, jr = _reduced ? 0.0 : _jr + _msx;
     f.gxL += (tx + jl - f.gxL) * kEye;
     f.gyL += (ty - f.gyL) * kEye;
     f.gxR += (tx + jr - f.gxR) * kEye;
@@ -433,6 +478,14 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     f.breath = _reduced ? 0 : math.sin(t * (m == CharMood.sleeping ? 1.0 : 1.8));
     f.antenna = _reduced ? 0 : math.sin(t * 2.6) * (m == CharMood.idle ? 0.6 : 1.4);
     f.mic = bus.micLevel > 0.02 ? bus.micLevel : 0.35 + 0.25 * math.sin(t * 5);
+    f.nodAmp += (nodAmp - f.nodAmp) * k;
+    f.gestAmp += (gest - f.gestAmp) * k;
+    f.smirk += (smirk - f.smirk) * k;
+    f.act += (((m == CharMood.speaking || m == CharMood.listening || m == CharMood.thinking) ? 1.0 : 0.0) - f.act) * k;
+    f.nod = _reduced ? 0.0 : math.sin(t * 4.5) * f.nodAmp * 0.12;
+    f.gesture = _reduced ? 0.0 : (math.sin(t * 3.1) + 0.5 * math.sin(t * 5.3)) * 0.2 * f.gestAmp;
+    f.shift = _reduced ? 0.0 : math.sin(t * 0.45) * 0.9 * (m == CharMood.sleeping ? 0.0 : 1.0);
+    f.shoulder = _reduced ? 0.0 : f.breath * 0.5 - f.bounceAmp * 0.12 + f.lean * 4;
 
     // Mouth: follows the spoken text while speaking, closes the instant speech stops.
     if (m == CharMood.speaking) {
@@ -463,6 +516,7 @@ class _AssistantCharacterState extends State<AssistantCharacter> with SingleTick
     WidgetsBinding.instance.removeObserver(this);
     CharacterBus.i.removeListener(_onBus);
     if (_routed) GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _ticker.dispose();
     _repaint.dispose();
     super.dispose();
@@ -516,7 +570,7 @@ class _CharPainter extends CustomPainter {
     final lite = MotionPrefs.i.pressured;
     final orange = DT.accent;
     final ry = _turn * f.hx * 0.42;
-    final rx = -_turn * (f.hy * 0.3 + f.lean);
+    final rx = -_turn * (f.hy * 0.3 + f.lean) + f.nod;
     final lift = f.bounce + f.bob;
 
     c.save();
@@ -524,7 +578,7 @@ class _CharPainter extends CustomPainter {
 
     if (!lite) {
       final r = Rect.fromCircle(center: const Offset(50, 50), radius: 50);
-      c.drawCircle(const Offset(50, 50), 50, Paint()..shader = RadialGradient(colors: [orange.withValues(alpha: 0.18), orange.withValues(alpha: 0)]).createShader(r));
+      c.drawCircle(const Offset(50, 50), 50, Paint()..shader = RadialGradient(colors: [orange.withValues(alpha: 0.16 + 0.2 * f.act), orange.withValues(alpha: 0)]).createShader(r));
     }
 
     // ground shadow shrinks when the character jumps
@@ -542,7 +596,7 @@ class _CharPainter extends CustomPainter {
     }
 
     c.save();
-    c.translate(f.sway, lift);
+    c.translate(f.sway + f.shift, lift);
 
     // feet
     final lf = math.max(0.0, math.sin(f.phase)) * -3 * f.stepAmp;
@@ -585,8 +639,8 @@ class _CharPainter extends CustomPainter {
       c.drawCircle(hand, 4, Paint()..color = orange);
     }
 
-    arm(const Offset(68, 72), 1, f.armR, f.wave + f.swing);
-    arm(const Offset(32, 72), -1, f.armL, -f.swing);
+    arm(Offset(68, 72 + f.shoulder), 1, f.armR, f.wave + f.swing + f.gesture);
+    arm(Offset(32, 72 + f.shoulder), -1, f.armL, -f.swing + f.gesture * 0.6);
 
     // head
     c.save();
@@ -695,8 +749,8 @@ class _CharPainter extends CustomPainter {
         c.drawOval(mo, Paint()..color = orange..style = PaintingStyle.stroke..strokeWidth = 1.2);
       } else {
         final p = Path()
-          ..moveTo(fx - 6, my)
-          ..quadraticBezierTo(fx, my + 7 * sm, fx + 6, my);
+          ..moveTo(fx - 6, my + f.smirk * 1.4)
+          ..quadraticBezierTo(fx, my + 7 * sm, fx + 6, my - f.smirk * 1.4);
         c.drawPath(p, Paint()..color = orange..style = PaintingStyle.stroke..strokeWidth = 2.2..strokeCap = StrokeCap.round);
       }
     });
@@ -919,6 +973,8 @@ class _AssistantPanelState extends State<_AssistantPanel> {
     CharacterBus.i.setThinking(false);
     if (!mounted) return;
     final a = _answer(q);
+    final known = !a.startsWith('I can tell you');
+    CharacterBus.i.react(!known ? CharMood.confused : ((a.contains('overdue:') || a.contains(' open task')) ? CharMood.encouraging : CharMood.happy));
     setState(() {
       _thinking = false;
       _reply = a;
@@ -945,8 +1001,16 @@ class _AssistantPanelState extends State<_AssistantPanel> {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(24, 20, 24, 20 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const AssistantCharacter(size: 140),
+          Align(alignment: Alignment.centerRight, child: IconButton(visualDensity: VisualDensity.compact, tooltip: "Close", icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context))),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.55, end: 1.0),
+            duration: motionReduced(context) ? Duration.zero : const Duration(milliseconds: 450),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: Opacity(opacity: v.clamp(0.0, 1.0).toDouble(), child: child)),
+            child: const AssistantCharacter(size: 140),
+          ),
           VoiceWave(active: _busy, height: 24),
+          SizedBox(height: 16, child: Text(_thinking ? 'Thinking...' : (_busy ? 'Speaking...' : ''), style: TextStyle(color: DT.accent, fontSize: 12, fontWeight: FontWeight.w700))),
           const SizedBox(height: 8),
           Text('DAYTIM Assistant', style: serif(context, size: 24)),
           const SizedBox(height: 6),
