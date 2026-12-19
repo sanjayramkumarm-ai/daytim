@@ -41,7 +41,7 @@ class _RingPainter extends CustomPainter {
     if (t <= 0) return;
     final sweep = 2 * math.pi * t;
     canvas.drawArc(rect, -math.pi / 2, sweep, false,
-        Paint()..color = DT.accent.withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+        Paint()..color = DT.accent.withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round..maskFilter = MotionPrefs.i.pressured ? null : const MaskFilter.blur(BlurStyle.normal, 6));
     canvas.drawArc(rect, -math.pi / 2, sweep, false,
         Paint()..color = DT.accent..style = PaintingStyle.stroke..strokeWidth = w..strokeCap = StrokeCap.round);
   }

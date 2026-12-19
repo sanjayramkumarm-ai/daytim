@@ -82,6 +82,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     if (ok && !_completed && (widget.taskId != null || widget.habitId != null)) {
       _completed = true;
       setState(() => _done = true);
+      _c.stop();
       if (widget.taskId != null) {
         await NotificationService.completeTask(widget.taskId!, widget.title);
       } else {
@@ -95,6 +96,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   Future<void> _replay() async {
     if (_speaking || _closing) return;
     _auto?.cancel();
+    if (!_c.isAnimating) _c.repeat();
     setState(() => _speaking = true);
     await _play();
     if (!mounted || _closing) return;
